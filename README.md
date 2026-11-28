@@ -1,23 +1,9 @@
-# FreeSense System Ports
+# freesense-system-ports, FreeSense 2.0 (experimental)
 
-This repository contains the FreeBSD ports overlay required to build the
-FreeSense operating system, update repository, and installation media.
+Ports of the System packages.
 
-The boundary is intentional:
+FreeSense 2.0 is a rebuild for fresh installations. It is not released and not supported. FreeSense releases come from the
+`main` and `RELENG_*` branches.
 
-- System/runtime ports live here.
-- Optional packages installed from the FreeSense UI live in
-  [`freesense-packages`](https://github.com/FreeSense-org/freesense-packages).
-- The upstream FreeBSD ports tree remains an external build input.
-
-Changes here may trigger a new versioned system repository, but never an
-optional-package repository rebuild. The product version and package train are
-derived from `src/etc/version` in the FreeSense source repository.
-
-`sysutils/FreeSense-cloud-init` is part of the System build closure so its
-dependencies come from the pinned FreeBSD ports tree. It is installed only by
-the cloud-image assembly stage; installer ISOs and ordinary appliances do not
-include or execute the adapter.
-
-Do not add ports named `FreeSense-pkg-*` or the optional-package catalog
-framework to this repository. The boundary check in CI enforces that rule.
+Licence: `LICENSE` (Apache-2.0). Third-party and upstream credits: `NOTICE` and `NOTICE.md`. See `AGENTS.md` for
+the layout.

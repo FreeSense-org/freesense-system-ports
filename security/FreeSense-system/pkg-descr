@@ -1,1 +1,2 @@
-FreeSense system tooling
+The FreeSense System: the firewall policy engine, the management service and WebUI,
+the console, the installer and the service glue. It runs on PHP 8.6.

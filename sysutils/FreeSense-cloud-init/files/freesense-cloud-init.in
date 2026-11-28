@@ -1,3 +1,0 @@
-#!/bin/sh
-exec %%PYTHON_CMD%% \
-	/usr/local/share/freesense/cloud-init/freesense_cloud_init.py "$@"

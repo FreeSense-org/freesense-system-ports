@@ -1,0 +1,2 @@
+The read-only native system helper used by the FreeSense System package.
+It reports kernel and network facts as JSON without starting other tools.

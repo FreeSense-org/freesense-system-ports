@@ -1,4 +1,4 @@
-# $FreeBSD$
+# Admitted unchanged from freesense-system-ports @ cb15708 (BSD-2-Clause, see files/ssh_tunnel_shell.c).
 
 PORTNAME=	ssh_tunnel_shell
 PORTVERSION=	0.2
