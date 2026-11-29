@@ -1,0 +1,42 @@
+#!/bin/sh
+# rc.subr reads rcvar, start_cmd and stop_cmd when run_rc_command is called.
+# shellcheck disable=SC2034
+# Copyright (c) 2026 The FreeSense Project. SPDX-License-Identifier: Apache-2.0
+# PROVIDE: freesense_cloud
+# REQUIRE: FILESYSTEMS ldconfig netif cloudinitlocal
+# BEFORE: freesense_config
+# Set up a cloud instance before the FreeSense configuration is applied.
+
+# shellcheck source=/dev/null
+. /etc/rc.subr
+
+name=freesense_cloud
+rcvar=freesense_cloud_enable
+start_cmd=freesense_cloud_start
+stop_cmd=:
+# The interpreter of py312-cloud-init, which the query imports.
+python=/usr/local/bin/python3.12
+datasource_query=%%PREFIX%%/share/FreeSense-cloud-init/freesense_cloud_query.py
+
+freesense_cloud_start()
+{
+	umask 077
+	query=$(mktemp -t freesense-cloud) || return 1
+	status=0
+	"$python" "$datasource_query" >"$query" || status=$?
+	if [ "$status" = 0 ]; then
+		message=$(/usr/local/sbin/freesense-cloud provision <"$query" 2>&1) || status=$?
+		echo "$message"
+	fi
+	rm -f "$query"
+	# 3: no datasource, so nothing to set up.
+	[ "$status" = 0 ] || [ "$status" = 3 ] && return 0
+	# The boot screen hides startup messages; a refused setup must be readable on the console.
+	/sbin/sysctl kern.consmute=0 >/dev/null 2>&1
+	printf '\n*** %s\n\n' "${message:-FreeSense cloud setup failed.}" >/dev/console
+	return 1
+}
+
+load_rc_config "$name"
+: "${freesense_cloud_enable:=NO}"
+run_rc_command "$1"

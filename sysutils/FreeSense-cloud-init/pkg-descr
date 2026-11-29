@@ -1,0 +1,4 @@
+First boot of FreeSense cloud images. cloud-init reads the datasource (NoCloud, ConfigDrive, OpenStack); FreeSense
+writes the host name, SSH keys and network cards into its own configuration. Only cloud images install this package.
+
+WWW: https://www.freesense.org

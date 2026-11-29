@@ -1,6 +1,8 @@
 @(root,wheel,0555) sbin/freesense-config
+@(root,wheel,0555) sbin/freesense-remote-backup
 @(root,wheel,0555) sbin/freesense-install
 @(root,wheel,0555) sbin/freesense-console
+@(root,wheel,0555) /etc/rc.initial
 @(root,wheel,0555) sbin/freesense-alias
 @(root,wheel,0555) sbin/freesense-forward
 @(root,wheel,0555) sbin/freesense-firewall
@@ -11,9 +13,16 @@
 @(root,wheel,0555) sbin/freesense-management-live
 @(root,wheel,0555) sbin/freesense-management-service
 @(root,wheel,0555) sbin/freesense-routing
+@(root,wheel,0555) sbin/freesense-cloud
 @(root,wheel,0555) sbin/freesense-ra
+@(root,wheel,0555) sbin/freesense-ha-sync
 @(root,wheel,0555) sbin/freesense-ntp
+@(root,wheel,0555) sbin/freesense-igmpproxy
+@(root,wheel,0555) sbin/freesense-packet-capture
+@(root,wheel,0555) sbin/freesense-snmp
+@(root,wheel,0555) sbin/freesense-upnp
 @(root,wheel,0555) sbin/freesense-sshguard
+@(root,wheel,0555) sbin/freesense-setup-guard
 @(root,wheel,0555) sbin/freesense-bogons
 @(root,wheel,0555) sbin/freesense-url-alias
 @(root,wheel,0555) sbin/freesense-ipv6
@@ -55,6 +64,14 @@ FreeSense/lib/Management/WebUiSettings.php
 FreeSense/lib/Management/WebUiState.php
 FreeSense/lib/Console/WebUiConsole.php
 FreeSense/lib/Auth/LocalPrivileges.php
+FreeSense/lib/Cloud/CloudConfiguration.php
+FreeSense/lib/Cloud/CloudInterface.php
+FreeSense/lib/Cloud/CloudMetadata.php
+FreeSense/lib/Cloud/CloudNetwork.php
+FreeSense/lib/Cloud/CloudProvisioning.php
+FreeSense/lib/Cloud/CloudRefused.php
+FreeSense/lib/Cloud/InvalidMetadata.php
+FreeSense/lib/Cloud/RoleAssignment.php
 FreeSense/lib/Config/ConfigurationDocument.php
 FreeSense/lib/Config/ConfigLineage.php
 FreeSense/lib/Config/ConfigurationImporter12.php
@@ -67,6 +84,7 @@ FreeSense/lib/Config/Import/UnsupportedSettings.php
 FreeSense/lib/Config/Import/ImportedConfiguration.php
 FreeSense/lib/Config/Import/InterfaceConverter.php
 FreeSense/lib/Config/Import/AliasConverter.php
+FreeSense/lib/Config/Import/ScheduleConverter.php
 FreeSense/lib/Config/Import/ResolverConverter.php
 FreeSense/lib/Config/Import/DhcpConverter.php
 FreeSense/lib/Config/Import/FirewallConverter.php
@@ -74,6 +92,7 @@ FreeSense/lib/Config/Import/NoEffect.php
 FreeSense/lib/Config/Import/NatConverter.php
 FreeSense/lib/Config/Import/RoutingConverter.php
 FreeSense/lib/Config/Import/ImportedRouting.php
+FreeSense/lib/Config/Import/PackageRepositoryConverter.php
 FreeSense/lib/Installer/FirstBootSettings.php
 FreeSense/lib/Installer/InstallConfiguration.php
 FreeSense/lib/Installer/Installation.php
@@ -84,6 +103,7 @@ FreeSense/lib/Installer/GuidedTerminal.php
 FreeSense/lib/Installer/ConfigRecovery.php
 FreeSense/lib/Installer/HostProbe.php
 FreeSense/lib/Installer/InstallerMedia.php
+FreeSense/lib/Installer/CloudImage.php
 FreeSense/lib/Installer/SystemProbe.php
 FreeSense/lib/Installer/InstallStep.php
 FreeSense/lib/Installer/PackageInstaller.php
@@ -92,6 +112,35 @@ FreeSense/lib/Installer/StoragePlan.php
 FreeSense/lib/Installer/StorageRequest.php
 FreeSense/lib/Installer/TargetConfiguration.php
 FreeSense/lib/Config/ConfigurationHistory.php
+FreeSense/lib/Config/Backup/BackupArea.php
+FreeSense/lib/Config/Backup/BackupExtraData.php
+FreeSense/lib/Config/Backup/BackupBuilder.php
+FreeSense/lib/Config/Backup/BackupFile.php
+FreeSense/lib/Config/Backup/ConfigurationRestore.php
+FreeSense/lib/Config/FactoryReset.php
+FreeSense/lib/Config/Import/RemoteBackupConverter.php
+FreeSense/lib/Console/FactoryResetScreen.php
+FreeSense/lib/Console/UpdateScreen.php
+FreeSense/lib/Console/SecureShellSwitch.php
+FreeSense/lib/Network/Interfaces/Dhcp4ClientSettings.php
+FreeSense/lib/Network/Interfaces/Dhcp4ClientConfig.php
+FreeSense/lib/Network/Interfaces/LinkSettings.php
+FreeSense/lib/Network/Interfaces/LinkApplier.php
+FreeSense/lib/Firewall/PfOptions/InterfaceScrub.php
+FreeSense/lib/Http/Backup/FullAdministrator.php
+FreeSense/lib/Http/Backup/BackupForm.php
+FreeSense/lib/Http/Backup/RestoreRunner.php
+FreeSense/lib/Http/Backup/BackupPage.php
+FreeSense/lib/Http/Backup/RemoteBackupForm.php
+FreeSense/lib/Http/Backup/RemoteBackupPage.php
+FreeSense/lib/System/RemoteBackup/RemoteBackupSettings.php
+FreeSense/lib/System/RemoteBackup/RemoteStorage.php
+FreeSense/lib/System/RemoteBackup/RemoteFailure.php
+FreeSense/lib/System/RemoteBackup/RemoteHttp.php
+FreeSense/lib/System/RemoteBackup/S3Storage.php
+FreeSense/lib/System/RemoteBackup/WebDavStorage.php
+FreeSense/lib/System/RemoteBackup/SftpStorage.php
+FreeSense/lib/System/RemoteBackup/RemoteBackupService.php
 FreeSense/lib/Config/ConfigurationStore.php
 FreeSense/lib/Config/PrivateFile.php
 FreeSense/lib/Config/SettingsBundle.php
@@ -99,11 +148,15 @@ FreeSense/lib/Config/UsbKey.php
 FreeSense/lib/Config/UsbSettings.php
 FreeSense/lib/Config/FirstBootProvisioning.php
 FreeSense/lib/Config/XmlFields.php
-FreeSense/lib/Dhcp/LanPool.php
-FreeSense/lib/Dhcp/LanSettings.php
+FreeSense/lib/Dhcp/AddressPool.php
+FreeSense/lib/Dhcp/ScopeSettings.php
+FreeSense/lib/Dhcp/Scope.php
+FreeSense/lib/Dhcp/ScopeOptions.php
+FreeSense/lib/Dhcp/ServerInterfaces.php
 FreeSense/lib/Dhcp/ServerConfig.php
 FreeSense/lib/Dhcp/KeaProcess.php
 FreeSense/lib/Dhcp/ServerService.php
+FreeSense/lib/Dhcp/StaticArp.php
 FreeSense/lib/Dhcp/StaticMapping.php
 FreeSense/lib/Dhcp/StaticMappings.php
 FreeSense/lib/Dhcp/Dhcp6Prefix.php
@@ -111,7 +164,9 @@ FreeSense/lib/Dhcp/Dhcp6Interfaces.php
 FreeSense/lib/Dhcp/XmlEdit.php
 FreeSense/lib/Dhcp/Dhcp6Fields.php
 FreeSense/lib/Dhcp/KeaCustomConfig.php
+FreeSense/lib/Dhcp/KeaHighAvailability.php
 FreeSense/lib/Dhcp/Dhcp6StaticMapping.php
+FreeSense/lib/Dhcp/GlobalSettings.php
 FreeSense/lib/Dhcp/ServerRelayExclusion.php
 FreeSense/lib/Dhcp/Dhcp6Settings.php
 FreeSense/lib/Dhcp/Dhcp6GlobalSettings.php
@@ -123,7 +178,6 @@ FreeSense/lib/Dhcp/LeaseRegistration.php
 FreeSense/lib/Dhcp/RelaySettings.php
 FreeSense/lib/Dhcp/Relay.php
 FreeSense/lib/Dhcp/Lease6List.php
-FreeSense/lib/Dhcp/Dhcp6HighAvailability.php
 FreeSense/lib/System/MountedDisks.php
 FreeSense/lib/System/Misc/MemoryBudget.php
 FreeSense/lib/System/Misc/MiscSettings.php
@@ -147,8 +201,12 @@ FreeSense/lib/System/SupervisedDaemon.php
 @(root,wheel,0555) etc/rc.d/freesense_dhcrelay
 @(root,wheel,0555) sbin/freesense-dhcp-leases
 @(root,wheel,0555) share/kea/scripts/freesense-lease-event
-FreeSense/lib/Http/Dhcp/LanDhcpForm.php
-FreeSense/lib/Http/Dhcp/LanDhcpApplyForm.php
+FreeSense/lib/Http/Dhcp/DhcpServerForm.php
+FreeSense/lib/Http/Dhcp/DhcpServerPage.php
+FreeSense/lib/Http/Dhcp/DhcpApplyForm.php
+FreeSense/lib/Http/Dhcp/DhcpLeaseForm.php
+FreeSense/lib/Http/Dhcp/DhcpSettingsForm.php
+FreeSense/lib/Http/Dhcp/DhcpPoolForm.php
 FreeSense/lib/Http/ApplyChangesForm.php
 FreeSense/lib/Dns/DhcpRegistration.php
 FreeSense/lib/Dns/DnssecTrust.php
@@ -156,8 +214,13 @@ FreeSense/lib/Dns/DomainForwarders.php
 FreeSense/lib/Dns/HostOverrides.php
 FreeSense/lib/Dns/HostOverrideCatalog.php
 FreeSense/lib/Dns/ResolverConfig.php
+FreeSense/lib/Dns/ResolverCustomOptions.php
+FreeSense/lib/Dns/ResolverListener.php
+FreeSense/lib/Dns/ResolverLog.php
 FreeSense/lib/Dns/ResolverOptions.php
 FreeSense/lib/Dns/ResolverSettings.php
+FreeSense/lib/Dns/ResolverInterfaces.php
+FreeSense/lib/Dns/ResolverClientNetworks.php
 FreeSense/lib/Http/Firewall/OneToOneForm.php
 FreeSense/lib/Http/Firewall/OrderedMappingRows.php
 FreeSense/lib/Http/SystemCommand.php
@@ -215,6 +278,11 @@ FreeSense/lib/Firewall/Nat/OutboundNat.php
 FreeSense/lib/Firewall/Activation/FsFilterSyntax.php
 FreeSense/lib/Firewall/RuleListJson.php
 FreeSense/lib/Firewall/RuleDescription.php
+FreeSense/lib/Firewall/RuleOptions.php
+FreeSense/lib/Firewall/RuleSeparators.php
+FreeSense/lib/Http/Firewall/RuleListView.php
+FreeSense/lib/Http/Firewall/RuleSeparatorForm.php
+FreeSense/lib/Http/Firewall/RuleStatesForm.php
 FreeSense/lib/Firewall/Activation/SavedCandidate.php
 FreeSense/lib/Firewall/Aliases/ForwardAliases.php
 FreeSense/lib/Firewall/Activation/BootGuard.php
@@ -225,9 +293,16 @@ FreeSense/lib/Firewall/Aliases/AddressAliases.php
 FreeSense/lib/Firewall/Aliases/AliasGraph.php
 FreeSense/lib/Firewall/Nat/StaticNatLinks.php
 FreeSense/lib/Firewall/Activation/StoredPolicy.php
+FreeSense/lib/Firewall/Activation/ScheduleEnforcer.php
+FreeSense/lib/Firewall/Schedules/LocalTime.php
+FreeSense/lib/Firewall/Schedules/RuleSchedules.php
+FreeSense/lib/Firewall/Schedules/Schedule.php
+FreeSense/lib/Firewall/Schedules/Schedules.php
+FreeSense/lib/Firewall/Schedules/TimeRange.php
 FreeSense/lib/Fleet/FactorySeed.php
 FreeSense/lib/Network/Interfaces/InterfaceBinding.php
 FreeSense/lib/Network/Interfaces/InterfaceAddresses.php
+FreeSense/lib/Network/Interfaces/InterfaceServices.php
 FreeSense/lib/Network/Gateways/Uplinks.php
 FreeSense/lib/Network/ListenerAddresses.php
 FreeSense/lib/Network/Routing/IpForwarding.php
@@ -262,6 +337,7 @@ FreeSense/lib/Console/FirewallRecovery.php
 FreeSense/lib/Console/FullScreenConsole.php
 FreeSense/lib/Console/UsbSettingsFlow.php
 FreeSense/lib/Console/ConsoleOverview.php
+FreeSense/lib/Console/ConsoleSession.php
 FreeSense/lib/Console/AdministratorPasswordScreen.php
 FreeSense/lib/Console/PhysicalTerminal.php
 @(root,wheel,0555) FreeSense/boot/rc
@@ -387,6 +463,8 @@ FreeSense/lib/Config/JsonInput.php
 FreeSense/lib/Http/Firewall/FirewallForm.php
 FreeSense/lib/Http/Firewall/AliasForm.php
 FreeSense/lib/Http/Firewall/UrlAliasForm.php
+FreeSense/lib/Http/Firewall/ScheduleForm.php
+FreeSense/lib/Http/Firewall/SchedulePage.php
 FreeSense/lib/Http/Backup/ImportConfigurationForm.php
 FreeSense/lib/Http/Firewall/OutboundMappingForm.php
 FreeSense/lib/Http/Firewall/PortForwardForm.php
@@ -425,6 +503,9 @@ FreeSense/lib/Live/StatusSocketServer.php
 @(root,wheel,0555) etc/rc.d/freesense_routing
 @(root,wheel,0555) etc/rc.d/freesense_ra
 @(root,wheel,0555) etc/rc.d/freesense_ntpd
+@(root,wheel,0555) etc/rc.d/freesense_igmpproxy
+@(root,wheel,0555) etc/rc.d/freesense_snmp
+@(root,wheel,0555) etc/rc.d/freesense_upnp
 @(root,wheel,0555) etc/rc.d/freesense_sshguard
 @(root,wheel,0555) etc/rc.d/freesense_ipv6
 FreeSense/lib/Network/Nic/AdapterReadings.php
@@ -446,12 +527,16 @@ www/assets/shared/formats.js
 www/assets/shared/settings-form.js
 www/assets/services/router-advertisement.js
 www/assets/services/ntp.js
+www/assets/services/igmp-proxy.js
+www/assets/services/snmp.js
+www/assets/services/upnp.js
 www/assets/services/ntp-acls.js
 www/assets/services/ntp-gps.js
 www/assets/services/ntp-pps.js
 www/assets/services/dns-hosts.js
 www/assets/services/dns-resolver.js
 www/assets/services/dhcp-mappings.js
+www/assets/services/dhcp-server.js
 www/assets/services/dhcpv6.js
 www/assets/services/dhcpv6-settings.js
 www/assets/services/dhcp-relay.js
@@ -533,7 +618,10 @@ etc/devd/freesense-linkup.conf
 etc/newsyslog.conf.d/freesense-filterlog.conf
 etc/cron.d/freesense-filterlog
 etc/cron.d/freesense-firewall-hostnames
+etc/cron.d/freesense-firewall-schedules
+etc/cron.d/freesense-firewall-virusprot
 etc/cron.d/freesense-gateway-history
+etc/cron.d/freesense-ha-sync
 etc/cron.d/freesense-notice
 etc/cron.d/freesense-rest-api
 FreeSense/lib/Firewall/FilterLog/FilterLog.php
@@ -560,6 +648,8 @@ www/assets/status/remote-syslog.js
 FreeSense/lib/Http/Dns/ResolverOptionsForm.php
 FreeSense/lib/Http/Dns/ResolverServiceForm.php
 FreeSense/lib/Http/Dns/ResolverApplyForm.php
+FreeSense/lib/Http/Dns/ResolverCustomForm.php
+FreeSense/lib/Http/Dns/ResolverLogPage.php
 FreeSense/lib/Http/Firewall/RuleAccess.php
 FreeSense/lib/Firewall/IngressLinks.php
 FreeSense/lib/Firewall/InterfaceSelectors.php
@@ -576,6 +666,7 @@ www/assets/interfaces/assignments.js
 www/assets/interfaces/groups.js
 www/assets/interfaces/interface.js
 www/assets/interfaces/interface-ipv6.js
+www/assets/interfaces/interface-link.js
 www/assets/interfaces/nic-settings.css
 www/assets/interfaces/nic-settings.js
 FreeSense/lib/Network/Interfaces/InterfaceGroupService.php
@@ -662,8 +753,13 @@ FreeSense/lib/Firewall/Diagnostics/TableDiagnostic.php
 FreeSense/lib/Firewall/Diagnostics/TableFilter.php
 FreeSense/lib/Firewall/DefaultPolicy.php
 www/assets/firewall/aliases.js
+www/assets/firewall/limiters.js
 www/assets/firewall/url-aliases.js
+www/assets/firewall/schedules.js
 www/assets/diagnostics/configuration-import.js
+www/assets/diagnostics/backup.js
+www/assets/diagnostics/backup-remote.js
+www/assets/diagnostics/backup-file.js
 FreeSense/lib/Network/VirtualIp/VirtualIp.php
 FreeSense/lib/Network/VirtualIp/VirtualIpReceipt.php
 FreeSense/lib/Network/VirtualIp/VirtualIpService.php
@@ -735,8 +831,11 @@ FreeSense/lib/Http/Dhcp/RelayPage.php
 www/assets/status/dhcp-leases.js
 www/assets/status/dhcpv6-leases.js
 www/assets/status/ntp.js
+www/assets/status/upnp.js
+www/assets/diagnostics/packet-capture.js
 www/assets/status/rest-api.js
 www/assets/status/dns-resolver.js
+www/assets/status/resolver-log.js
 FreeSense/lib/Http/Diagnostics/RouteTableView.php
 FreeSense/lib/Network/Routing/KernelRouteTable.php
 FreeSense/lib/Network/Routing/RouteNameLookup.php
@@ -824,6 +923,16 @@ FreeSense/lib/System/Ha/HaSyncService.php
 FreeSense/lib/System/Ha/HaSyncSettings.php
 FreeSense/lib/System/Ha/HaSyncStatus.php
 FreeSense/lib/System/Ha/PfsyncService.php
+FreeSense/lib/System/Ha/FirewallPolicyGate.php
+FreeSense/lib/System/Ha/HaAutoSync.php
+FreeSense/lib/System/Ha/HaPolicyGate.php
+FreeSense/lib/System/Ha/HaSendHold.php
+FreeSense/lib/System/Ha/HaServiceOwners.php
+FreeSense/lib/System/Ha/HaStandbyState.php
+FreeSense/lib/System/Ha/HaStandbyWatch.php
+FreeSense/lib/System/Ha/HaSyncPassword.php
+FreeSense/lib/System/Ha/NodeLocalSettings.php
+FreeSense/lib/System/Ha/ReferencedCertificates.php
 FreeSense/lib/System/Ha/StreamHaPeerTransport.php
 FreeSense/lib/System/Ha/SyncPayload.php
 FreeSense/lib/System/Ha/SyncSection.php
@@ -847,6 +956,38 @@ FreeSense/lib/System/Ntp/NtpService.php
 FreeSense/lib/System/Ntp/NtpSettings.php
 FreeSense/lib/System/Ntp/NtpSettingsEditor.php
 FreeSense/lib/System/Ntp/NtpStatus.php
+FreeSense/lib/Firewall/Activation/ServiceActivation.php
+FreeSense/lib/Firewall/Activation/ServiceRules.php
+FreeSense/lib/Firewall/Automatic/ServicePermits.php
+FreeSense/lib/Http/Diagnostics/PacketCaptureForm.php
+FreeSense/lib/Http/Diagnostics/PacketCapturePage.php
+FreeSense/lib/Http/IgmpProxy/IgmpProxyForm.php
+FreeSense/lib/Http/IgmpProxy/IgmpProxyPage.php
+FreeSense/lib/Http/IgmpProxy/IgmpProxyRoutes.php
+FreeSense/lib/Http/Snmp/SnmpForm.php
+FreeSense/lib/Http/Snmp/SnmpPage.php
+FreeSense/lib/Http/Snmp/SnmpRoutes.php
+FreeSense/lib/Http/Upnp/UpnpMappingsForm.php
+FreeSense/lib/Http/Upnp/UpnpForm.php
+FreeSense/lib/Http/Upnp/UpnpPage.php
+FreeSense/lib/Http/Upnp/UpnpRoutes.php
+FreeSense/lib/Http/Upnp/UpnpStatusPage.php
+FreeSense/lib/Network/Diagnostics/Capture/CaptureFilter.php
+FreeSense/lib/Network/Diagnostics/Capture/CaptureRunner.php
+FreeSense/lib/Network/Diagnostics/Capture/CaptureStore.php
+FreeSense/lib/Network/Diagnostics/Capture/PacketCapture.php
+FreeSense/lib/Network/Diagnostics/Capture/PcapStream.php
+FreeSense/lib/System/Igmpproxy/IgmpProxyEditor.php
+FreeSense/lib/System/Igmpproxy/IgmpProxyService.php
+FreeSense/lib/System/Igmpproxy/IgmpProxySettings.php
+FreeSense/lib/System/PidfileDaemon.php
+FreeSense/lib/System/Snmp/SnmpService.php
+FreeSense/lib/System/Snmp/SnmpSettings.php
+FreeSense/lib/System/Snmp/SnmpSettingsEditor.php
+FreeSense/lib/System/Upnp/UpnpService.php
+FreeSense/lib/System/Upnp/UpnpSettings.php
+FreeSense/lib/System/Upnp/UpnpSettingsEditor.php
+FreeSense/lib/Config/Import/NetworkServicesConverter.php
 FreeSense/lib/System/TimezoneCatalog.php
 www/assets/system/general-setup.js
 FreeSense/lib/Auth/DelegatedKeyGrants.php
@@ -1043,6 +1184,7 @@ FreeSense/lib/System/Crash/CrashReader.php
 FreeSense/lib/Http/System/CrashReporterForm.php
 FreeSense/lib/Http/System/CrashReporterPage.php
 www/assets/diagnostics/crash-reporter.js
+www/assets/diagnostics/limiter-info.js
 FreeSense/lib/System/RestApi/RestApiExplorer.php
 FreeSense/lib/System/RestApi/RestApiListeners.php
 FreeSense/lib/System/RestApi/RestApiNetworks.php
@@ -1136,6 +1278,7 @@ FreeSense/lib/Http/Update/ZfsStatusView.php
 www/assets/system/boot-environment-settings.js
 www/assets/status/storage.js
 etc/cron.d/freesense-zfs
+etc/cron.d/freesense-remote-backup
 etc/cron.d/freesense-bogons
 etc/cron.d/freesense-url-alias
 share/FreeSense/bogons/bogons
@@ -1302,3 +1445,217 @@ www/assets/shared/qr-code.js
 www/assets/shell/account-two-factor.js
 www/assets/shell/two-factor-enrolment.js
 www/assets/system/two-factor.js
+FreeSense/lib/Config/Import/NameAndWakeConverter.php
+FreeSense/lib/Config/RecordList.php
+FreeSense/lib/Dns/Forwarder/ForwarderConfig.php
+FreeSense/lib/Dns/Forwarder/ForwarderHosts.php
+FreeSense/lib/Dns/Forwarder/ForwarderOverrides.php
+FreeSense/lib/Dns/Forwarder/ForwarderRuntime.php
+FreeSense/lib/Dns/Forwarder/ForwarderService.php
+FreeSense/lib/Dns/Forwarder/ForwarderSettings.php
+FreeSense/lib/DynamicDns/BackgroundUpdate.php
+FreeSense/lib/DynamicDns/CheckIpServices.php
+FreeSense/lib/DynamicDns/DynamicDnsClient.php
+FreeSense/lib/DynamicDns/DynamicDnsClients.php
+FreeSense/lib/DynamicDns/Net/CurlHttpClient.php
+FreeSense/lib/DynamicDns/Net/HttpClient.php
+FreeSense/lib/DynamicDns/Net/HttpRequest.php
+FreeSense/lib/DynamicDns/Net/HttpResponse.php
+FreeSense/lib/DynamicDns/Net/Route.php
+FreeSense/lib/DynamicDns/Provider.php
+FreeSense/lib/DynamicDns/ProviderCatalog.php
+FreeSense/lib/DynamicDns/ProviderSession.php
+FreeSense/lib/DynamicDns/Providers/AzureProvider.php
+FreeSense/lib/DynamicDns/Providers/ClouDnsProvider.php
+FreeSense/lib/DynamicDns/Providers/CloudflareProvider.php
+FreeSense/lib/DynamicDns/Providers/CustomProvider.php
+FreeSense/lib/DynamicDns/Providers/DigitalOceanProvider.php
+FreeSense/lib/DynamicDns/Providers/DnsimpleProvider.php
+FreeSense/lib/DynamicDns/Providers/DreamHostProvider.php
+FreeSense/lib/DynamicDns/Providers/GandiProvider.php
+FreeSense/lib/DynamicDns/Providers/GoDaddyProvider.php
+FreeSense/lib/DynamicDns/Providers/HoverProvider.php
+FreeSense/lib/DynamicDns/Providers/LinodeProvider.php
+FreeSense/lib/DynamicDns/Providers/LuaDnsProvider.php
+FreeSense/lib/DynamicDns/Providers/MythicBeastsProvider.php
+FreeSense/lib/DynamicDns/Providers/NameComProvider.php
+FreeSense/lib/DynamicDns/Providers/OdsProvider.php
+FreeSense/lib/DynamicDns/Providers/OneComProvider.php
+FreeSense/lib/DynamicDns/Providers/PorkbunProvider.php
+FreeSense/lib/DynamicDns/Providers/ProviderError.php
+FreeSense/lib/DynamicDns/Providers/Route53Provider.php
+FreeSense/lib/DynamicDns/Providers/UrlProvider.php
+FreeSense/lib/DynamicDns/Providers/YandexProvider.php
+FreeSense/lib/DynamicDns/Proxy.php
+FreeSense/lib/DynamicDns/PublicAddress.php
+FreeSense/lib/DynamicDns/RecordRules.php
+FreeSense/lib/DynamicDns/Rfc2136Client.php
+FreeSense/lib/DynamicDns/Rfc2136Clients.php
+FreeSense/lib/DynamicDns/Rfc2136Updater.php
+FreeSense/lib/DynamicDns/SecretMask.php
+FreeSense/lib/DynamicDns/SourceAddress.php
+FreeSense/lib/DynamicDns/SourceAddresses.php
+FreeSense/lib/DynamicDns/StatusView.php
+FreeSense/lib/DynamicDns/UpdateRequest.php
+FreeSense/lib/DynamicDns/UpdateResult.php
+FreeSense/lib/DynamicDns/UpdateState.php
+FreeSense/lib/DynamicDns/Updater.php
+FreeSense/lib/Http/Dns/ForwarderForm.php
+FreeSense/lib/Http/Dns/ForwarderPage.php
+FreeSense/lib/Http/Dns/ForwarderRoutes.php
+FreeSense/lib/Http/DynamicDns/CheckIpForm.php
+FreeSense/lib/Http/DynamicDns/ClientFields.php
+FreeSense/lib/Http/DynamicDns/DynamicDnsForm.php
+FreeSense/lib/Http/DynamicDns/DynamicDnsPage.php
+FreeSense/lib/Http/DynamicDns/DynamicDnsRoutes.php
+FreeSense/lib/Http/DynamicDns/Rfc2136Form.php
+FreeSense/lib/Http/WakeOnLan/WakeOnLanForm.php
+FreeSense/lib/Http/WakeOnLan/WakeOnLanPage.php
+FreeSense/lib/Http/WakeOnLan/WakeOnLanRoutes.php
+FreeSense/lib/WakeOnLan/MagicPacket.php
+FreeSense/lib/WakeOnLan/WakeDevices.php
+FreeSense/lib/WakeOnLan/Waker.php
+etc/cron.d/freesense-dynamic-dns
+@(root,wheel,0555) etc/rc.d/freesense_dns_forwarder
+@(root,wheel,0555) sbin/freesense-dns-forwarder
+@(root,wheel,0555) sbin/freesense-dynamic-dns
+www/assets/services/check-ip.js
+www/assets/services/dns-forwarder-domains.js
+www/assets/services/dns-forwarder-hosts.js
+www/assets/services/dns-forwarder.js
+www/assets/services/dynamic-dns.js
+www/assets/services/rfc2136.js
+www/assets/services/wake-on-lan.js
+www/assets/shared/record-list.js
+FreeSense/lib/Firewall/Nat/AssociatedRule.php
+FreeSense/lib/Firewall/Nat/ForwardSeparators.php
+FreeSense/lib/Firewall/Nat/Nat64.php
+FreeSense/lib/Firewall/Nat/NatSelector.php
+FreeSense/lib/Firewall/Nat/NptMapping.php
+FreeSense/lib/Firewall/Nat/NptMappings.php
+FreeSense/lib/Firewall/Nat/NptPolicy.php
+FreeSense/lib/Firewall/Nat/ReflectionProxy.php
+FreeSense/lib/Firewall/Nat/ReflectionProxyListener.php
+FreeSense/lib/Http/Firewall/NptForm.php
+FreeSense/lib/Http/Firewall/ForwardSeparatorForm.php
+FreeSense/lib/Http/Firewall/LimiterForm.php
+FreeSense/lib/Http/Firewall/LimiterInfoPage.php
+FreeSense/lib/Http/Firewall/QueueStatusPage.php
+FreeSense/lib/Http/Firewall/ShaperForm.php
+FreeSense/lib/Http/Firewall/ShaperPage.php
+FreeSense/lib/Http/Firewall/ShaperTransaction.php
+FreeSense/lib/Http/Firewall/ShaperWizardForm.php
+www/assets/firewall/nat-list.js
+www/assets/firewall/npt.js
+www/assets/firewall/shaper-common.js
+www/assets/firewall/shaper-queues.js
+www/assets/firewall/shaper-wizards.js
+www/assets/firewall/shaper.js
+@(root,wheel,0555) sbin/freesense-portal
+@(root,wheel,0555) libexec/freesense-portal-cgi
+@(root,wheel,0555) etc/rc.d/freesense_captiveportal
+etc/cron.d/freesense-captiveportal
+etc/syslog.d/freesense-portal.conf
+etc/newsyslog.conf.d/freesense-portal.conf
+FreeSense/lib/Auth/Servers/RadiusAccounting.php
+FreeSense/lib/CaptivePortal/Portal/PortalBroker.php
+FreeSense/lib/CaptivePortal/Portal/PortalCgi.php
+FreeSense/lib/CaptivePortal/Portal/PortalController.php
+FreeSense/lib/CaptivePortal/Portal/PortalPage.php
+FreeSense/lib/CaptivePortal/Portal/PortalReply.php
+FreeSense/lib/CaptivePortal/PortalConfig.php
+FreeSense/lib/CaptivePortal/PortalFiles.php
+FreeSense/lib/CaptivePortal/PortalRecords.php
+FreeSense/lib/CaptivePortal/Runtime/Accounting.php
+FreeSense/lib/CaptivePortal/Runtime/AuthResult.php
+FreeSense/lib/CaptivePortal/Runtime/ClientRules.php
+FreeSense/lib/CaptivePortal/Runtime/PacketFilter.php
+FreeSense/lib/CaptivePortal/Runtime/PipeRegistry.php
+FreeSense/lib/CaptivePortal/Runtime/PortalAuthenticator.php
+FreeSense/lib/CaptivePortal/Runtime/PortalDatabase.php
+FreeSense/lib/CaptivePortal/Runtime/PortalLog.php
+FreeSense/lib/CaptivePortal/Runtime/Pruner.php
+FreeSense/lib/CaptivePortal/Runtime/SessionManager.php
+FreeSense/lib/CaptivePortal/Runtime/StaticEntries.php
+FreeSense/lib/CaptivePortal/Service/PortalNginxConfig.php
+FreeSense/lib/CaptivePortal/Service/PortalRuntime.php
+FreeSense/lib/CaptivePortal/Service/PortalService.php
+FreeSense/lib/CaptivePortal/Service/ZoneNetwork.php
+FreeSense/lib/CaptivePortal/Voucher/Modulus64.php
+FreeSense/lib/CaptivePortal/Voucher/VoucherAuthority.php
+FreeSense/lib/CaptivePortal/Voucher/VoucherCodec.php
+FreeSense/lib/CaptivePortal/Voucher/VoucherKeys.php
+FreeSense/lib/CaptivePortal/Voucher/VoucherLedger.php
+FreeSense/lib/CaptivePortal/VoucherSettings.php
+FreeSense/lib/CaptivePortal/XmlText.php
+FreeSense/lib/CaptivePortal/ZoneSettings.php
+FreeSense/lib/Config/Import/CaptivePortalConverter.php
+FreeSense/lib/Config/Import/ShaperConverter.php
+FreeSense/lib/Firewall/Automatic/CaptivePortalPolicy.php
+FreeSense/lib/Firewall/Shaper/AltqCapability.php
+FreeSense/lib/Firewall/Shaper/AltqCompiler.php
+FreeSense/lib/Firewall/Shaper/AltqQueue.php
+FreeSense/lib/Firewall/Shaper/AltqShaper.php
+FreeSense/lib/Firewall/Shaper/DummynetCatalog.php
+FreeSense/lib/Firewall/Shaper/Limiter.php
+FreeSense/lib/Firewall/Shaper/QueueStatistics.php
+FreeSense/lib/Firewall/Shaper/RuleShaping.php
+FreeSense/lib/Firewall/Shaper/ShaperDocument.php
+FreeSense/lib/Firewall/Shaper/ShaperEditor.php
+FreeSense/lib/Firewall/Shaper/ShaperPolicy.php
+FreeSense/lib/Firewall/Shaper/ShaperReferences.php
+FreeSense/lib/Firewall/Shaper/ShaperRuntime.php
+FreeSense/lib/Firewall/Shaper/ShaperUnits.php
+FreeSense/lib/Firewall/Shaper/Wizard/Applications.php
+FreeSense/lib/Firewall/Shaper/Wizard/ShaperWizard.php
+FreeSense/lib/Http/CaptivePortal/CaptivePortalRoutes.php
+FreeSense/lib/Http/CaptivePortal/ConfigurationForm.php
+FreeSense/lib/Http/CaptivePortal/ConfigurationPage.php
+FreeSense/lib/Http/CaptivePortal/FilesForm.php
+FreeSense/lib/Http/CaptivePortal/FilesPage.php
+FreeSense/lib/Http/CaptivePortal/HaForm.php
+FreeSense/lib/Http/CaptivePortal/HaPage.php
+FreeSense/lib/Http/CaptivePortal/PortalChange.php
+FreeSense/lib/Http/CaptivePortal/AllowedHostnameForm.php
+FreeSense/lib/Http/CaptivePortal/AllowedIpForm.php
+FreeSense/lib/Http/CaptivePortal/MacForm.php
+FreeSense/lib/Http/CaptivePortal/RecordCommand.php
+FreeSense/lib/Http/CaptivePortal/RecordsPage.php
+FreeSense/lib/Http/CaptivePortal/StatusForm.php
+FreeSense/lib/Http/CaptivePortal/VoucherExpireForm.php
+FreeSense/lib/Http/CaptivePortal/VoucherTestForm.php
+FreeSense/lib/Http/CaptivePortal/StatusPage.php
+FreeSense/lib/Http/CaptivePortal/VoucherForm.php
+FreeSense/lib/Http/CaptivePortal/VouchersPage.php
+FreeSense/lib/Http/CaptivePortal/ZonesForm.php
+FreeSense/lib/Http/CaptivePortal/ZonesPage.php
+FreeSense/lib/Http/Pages/CaptivePortalPages.php
+www/assets/services/captive-portal-allowed-hostnames.js
+www/assets/services/captive-portal-allowed-ips.js
+www/assets/services/captive-portal-common.js
+www/assets/services/captive-portal-configuration.js
+www/assets/services/captive-portal-files.js
+www/assets/services/captive-portal-high-availability.js
+www/assets/services/captive-portal-macs.js
+www/assets/services/captive-portal-vouchers.js
+www/assets/services/captive-portal.js
+www/assets/status/captive-portal-expire.js
+www/assets/status/captive-portal-test.js
+www/assets/status/captive-portal-voucher-rolls.js
+www/assets/status/captive-portal-vouchers.js
+www/assets/status/captive-portal.js
+www/assets/status/queues.js
+FreeSense/lib/System/SetupGuide/SetupGuide.php
+FreeSense/lib/System/SetupGuide/SetupGuideMarker.php
+FreeSense/lib/System/SetupGuide/LanDhcpRange.php
+FreeSense/lib/System/SetupGuide/ManagementAddressGuard.php
+FreeSense/lib/Http/System/SetupGuideForm.php
+FreeSense/lib/Http/System/SetupGuidePage.php
+www/assets/system/setup-guide.js
+@(root,wheel,0555) libexec/freesense-dhclient-script
+FreeSense/lib/Management/ManagementAddress.php
+FreeSense/lib/Management/ManagementSources.php
+FreeSense/lib/Network/Interfaces/ApplianceTopology.php
+FreeSense/lib/Network/Interfaces/DhcpDefaultRoute.php
+FreeSense/lib/Network/Interfaces/SingleInterface.php
+FreeSense/lib/Network/Interfaces/ShiftedDeviceNames.php

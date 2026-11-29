@@ -19,7 +19,7 @@ FLAVORS=	php86
 IGNORE_WITH_PHP=	82 83 84 85
 # Every extension the System and the installer call (tests/test_ports.py compares the code with this list). All come from the
 # stock php86 packages; openssl, hash and json are part of php86 itself. intl serves international domain names (as in 1.2).
-USE_PHP=	ctype dom filter iconv intl ldap openssl pcntl posix sodium sqlite3 zlib
+USE_PHP=	ctype curl dom filter iconv intl ldap openssl pcntl posix sodium sqlite3 zlib
 TEST_DEPENDS=	php86-tokenizer>=0:devel/php86-tokenizer
 RUN_DEPENDS+=	FreeSense-platform-abi=${FREESENSE_PACKAGE_TRAIN}.0:sysutils/FreeSense-platform-abi \
 		FreeSense-native=${FREESENSE_VERSION}:sysutils/FreeSense-native \
@@ -38,7 +38,6 @@ RUN_DEPENDS+=	dhcpcd>=10.5.2:net/dhcpcd \
 		strongswan>=6.1.0:security/strongswan \
 		pkg>=2.9.0:ports-mgmt/pkg
 # P2 programs behind pages 2.0 already has (sshguard, user shells, S.M.A.R.T., proxy ARP, LDAP shell login).
-# No bsnmp-ucd/bsnmp-regex: Services > SNMP is replaced by the Optional Net-SNMP package (recorded decision).
 # ssh_tunnel_shell is a FreeSense port (1.2 freesense-system-ports); its 2.0 copy is admitted under sysutils/ssh_tunnel_shell.
 RUN_DEPENDS+=	sshguard>=2.6.0:security/sshguard \
 		scponly>=4.8:shells/scponly \
@@ -48,8 +47,21 @@ RUN_DEPENDS+=	sshguard>=2.6.0:security/sshguard \
 		pam_ldap>=186:security/pam_ldap \
 		nss_ldap>=1.265:net/nss_ldap \
 		pam_mkhomedir>=0.2:security/pam_mkhomedir
+# Services > SNMP (base bsnmpd; its UCD and Regex modules are ports), IGMP Proxy and UPnP IGD & PCP. All are off until
+# enabled. miniupnpd is our own build with pf support (custom_ports in freesense-os-base/build/lock.json).
+RUN_DEPENDS+=	bsnmp-ucd>=0.4.5:net-mgmt/bsnmp-ucd \
+		bsnmp-regex>=0.6:net-mgmt/bsnmp-regex \
+		igmpproxy>=0.4:net/igmpproxy \
+		miniupnpd>=2.3:net/miniupnpd
+# Services > DNS Forwarder (dnsmasq, off until enabled) and the nsupdate of RFC 2136 Dynamic DNS clients. Wake-on-LAN and
+# the other Dynamic DNS providers need no program: the System sends their packets and requests itself.
+RUN_DEPENDS+=	dnsmasq>=2.90:dns/dnsmasq \
+		bind-tools>=9.18:dns/bind-tools
 # SSH second factor (System > User Manager > Two-Factor), loaded only by the FreeSense sshd PAM services. Apache-2.0.
 RUN_DEPENDS+=	pam_google_authenticator>=1.11,1:security/pam_google_authenticator
+
+# NAT + Proxy reflection relays (Firewall/Nat/ReflectionProxy): xinetd on loopback ports, each running the base nc.
+RUN_DEPENDS+=	xinetd>=2.3:security/xinetd
 
 NO_ARCH=	yes
 NO_BUILD=	yes

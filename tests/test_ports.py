@@ -10,6 +10,7 @@ SYSTEM_SOURCE = PORTS.parent / "freesense/src/usr/local"
 # What shows that code needs an extension. openssl is part of php86 itself, but the port names it all the same.
 USES = {
     "ctype": r"\bctype_[a-z]+\s*\(",
+    "curl": r"\bcurl_[a-z_]+\s*\(",
     "dom": r"\bDOM(Document|Element|XPath|Node)\b",
     "filter": r"\bfilter_(var|input)\w*\s*\(",
     "intl": r"\bidn_to_(ascii|utf8)\s*\(",
