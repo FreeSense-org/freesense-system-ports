@@ -48,6 +48,8 @@ RUN_DEPENDS+=	sshguard>=2.6.0:security/sshguard \
 		pam_ldap>=186:security/pam_ldap \
 		nss_ldap>=1.265:net/nss_ldap \
 		pam_mkhomedir>=0.2:security/pam_mkhomedir
+# SSH second factor (System > User Manager > Two-Factor), loaded only by the FreeSense sshd PAM services. Apache-2.0.
+RUN_DEPENDS+=	pam_google_authenticator>=1.11,1:security/pam_google_authenticator
 
 NO_ARCH=	yes
 NO_BUILD=	yes
