@@ -39,13 +39,22 @@ def command(*arguments: str) -> str | None:
     return finished.stdout if finished.returncode == 0 else None
 
 
-def datasource_network() -> object:
-    """The network description of the cached datasource; cloud-init does not show it through `query`."""
-    from cloudinit import sources
+def datasource_content() -> tuple[object, str | None]:
+    """The network description and user data of the cached datasource.
+
+    `query` shows no network description, and no user data before cloud-init's network stage has written it - which comes
+    after the first provisioning run.
+    """
+    from cloudinit import sources, util
     from cloudinit.stages import Init
 
     datasource = Init(ds_deps=[sources.DEP_FILESYSTEM]).fetch(existing="trust")
-    return datasource.network_config
+    raw = datasource.get_userdata_raw()
+    if raw:
+        raw = util.decomp_gzip(raw, quiet=True, decode=True)
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8", "replace")
+    return datasource.network_config, raw if isinstance(raw, str) else None
 
 
 def main() -> int:
@@ -56,8 +65,9 @@ def main() -> int:
         # Not a cloud boot: there is no datasource.
         return 3
     query = json.loads(text)
-    user_data = usable(command("query", "userdata")) or usable(query.get("userdata"))
-    json.dump(document(query, user_data, datasource_network(), yaml.safe_load), sys.stdout, default=str)
+    network, own = datasource_content()
+    user_data = usable(own) or usable(command("query", "userdata")) or usable(query.get("userdata"))
+    json.dump(document(query, user_data, network, yaml.safe_load), sys.stdout, default=str)
     return 0
 
 

@@ -1,0 +1,33 @@
+#!/bin/sh
+# rc.subr reads rcvar, start_cmd and stop_cmd when run_rc_command is called.
+# shellcheck disable=SC2034
+# Copyright (c) 2026 The FreeSense Project. SPDX-License-Identifier: Apache-2.0
+# PROVIDE: freesense_cloud_media
+# REQUIRE: cleanvar
+# BEFORE: dsidentify cloudinitlocal
+# Wait for the drive with the datasource before cloud-init looks for it.
+
+# shellcheck source=/dev/null
+. /etc/rc.subr
+
+name=freesense_cloud_media
+rcvar=freesense_cloud_enable
+start_cmd=freesense_cloud_media_start
+stop_cmd=:
+
+freesense_cloud_media_start()
+{
+	# A root on a virtio disk mounts before a CD has attached (the loader delays CAM); cloud-init then finds no
+	# datasource and is off for the whole boot. The kernel holds the root mount while it still probes: at most a minute.
+	waited=0
+	while [ -n "$(/sbin/sysctl -qn vfs.root_mount_hold)" ] && [ "$waited" -lt 60 ]; do
+		/bin/sleep 1
+		waited=$((waited + 1))
+	done
+	# The label of a drive that has just attached appears a moment later.
+	[ "$waited" = 0 ] || /bin/sleep 1
+}
+
+load_rc_config freesense_cloud
+: "${freesense_cloud_enable:=NO}"
+run_rc_command "$1"

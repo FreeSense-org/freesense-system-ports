@@ -17,6 +17,8 @@ stop_cmd=:
 # The interpreter of py312-cloud-init, which the query imports.
 python=/usr/local/bin/python3.12
 datasource_query=%%PREFIX%%/share/FreeSense-cloud-init/freesense_cloud_query.py
+# rc's PATH has no /usr/local, where the cloud-init command that the query runs is.
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
 
 freesense_cloud_start()
 {

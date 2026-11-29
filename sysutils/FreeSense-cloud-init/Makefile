@@ -18,18 +18,20 @@ NO_BUILD=	yes
 NO_MTREE=	yes
 WRKSRC=		${WRKDIR}
 
-SUB_FILES=	freesense_cloud freesense_cloud_late
+SUB_FILES=	freesense_cloud freesense_cloud_late freesense_cloud_media
 
 PLIST_FILES=	etc/cloud/cloud.cfg.d/99-freesense.cfg \
 		"@(root,wheel,0555) etc/rc.d/freesense_cloud" \
 		"@(root,wheel,0555) etc/rc.d/freesense_cloud_late" \
+		"@(root,wheel,0555) etc/rc.d/freesense_cloud_media" \
 		share/FreeSense-cloud-init/freesense_cloud_query.py
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PREFIX}/etc/cloud/cloud.cfg.d ${STAGEDIR}${PREFIX}/etc/rc.d \
 		${STAGEDIR}${PREFIX}/share/FreeSense-cloud-init
 	${INSTALL_DATA} ${FILESDIR}/99-freesense.cfg ${STAGEDIR}${PREFIX}/etc/cloud/cloud.cfg.d/
-	${INSTALL_SCRIPT} ${WRKDIR}/freesense_cloud ${WRKDIR}/freesense_cloud_late ${STAGEDIR}${PREFIX}/etc/rc.d/
+	${INSTALL_SCRIPT} ${WRKDIR}/freesense_cloud ${WRKDIR}/freesense_cloud_late ${WRKDIR}/freesense_cloud_media \
+		${STAGEDIR}${PREFIX}/etc/rc.d/
 	${INSTALL_DATA} ${FILESDIR}/freesense_cloud_query.py ${STAGEDIR}${PREFIX}/share/FreeSense-cloud-init/
 
 .include <bsd.port.mk>

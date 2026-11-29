@@ -4,7 +4,7 @@
 # Copyright (c) 2026 The FreeSense Project. SPDX-License-Identifier: Apache-2.0
 # PROVIDE: freesense_cloud_late
 # REQUIRE: cloudfinal freesense_config
-# SSH keys that cloud-init only had after its final stage.
+# SSH keys that cloud-init only had after its final stage, and Secure Shell on the boot that turned it on.
 
 # shellcheck source=/dev/null
 . /etc/rc.subr
@@ -16,6 +16,8 @@ stop_cmd=:
 # The interpreter of py312-cloud-init, which the query imports.
 python=/usr/local/bin/python3.12
 datasource_query=%%PREFIX%%/share/FreeSense-cloud-init/freesense_cloud_query.py
+# rc's PATH has no /usr/local, where the cloud-init command that the query runs is.
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
 
 freesense_cloud_late_start()
 {
@@ -24,10 +26,14 @@ freesense_cloud_late_start()
 	if "$python" "$datasource_query" >"$query" &&
 		/usr/local/sbin/freesense-cloud provision <"$query" >/dev/null 2>&1 &&
 		[ -f /cf/conf/freesense/restore-pending ]; then
-		# Late keys: the accounts and Secure Shell follow.
-		/usr/local/sbin/freesense-config init && { service sshd onestatus >/dev/null 2>&1 || service sshd onestart; }
+		# Late keys: the accounts follow.
+		/usr/local/sbin/freesense-config init
 	fi
 	rm -f "$query"
+	# rc read rc.conf before first boot's provisioning turned Secure Shell on, so rc.d/sshd skipped this boot.
+	if [ "$(/usr/sbin/sysrc -qn sshd_enable 2>/dev/null)" = YES ]; then
+		/usr/sbin/service sshd onestatus >/dev/null 2>&1 || /usr/sbin/service sshd start
+	fi
 }
 
 load_rc_config freesense_cloud
