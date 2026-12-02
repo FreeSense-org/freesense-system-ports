@@ -41,6 +41,13 @@ FreeSense/lib/Firewall/Automatic/LoginProtection.php
 FreeSense/lib/Firewall/Automatic/HostDefaults.php
 FreeSense/lib/Firewall/Automatic/BogonTables.php
 FreeSense/lib/Http/LanManagementRead.php
+FreeSense/lib/Http/LanguageView.php
+FreeSense/lib/Language/Catalogue.php
+FreeSense/lib/Language/Catalogues.php
+FreeSense/lib/Language/LanguageChoice.php
+FreeSense/lib/Language/Translator.php
+FreeSense/lib/Language/Translations.php
+FreeSense/lib/Language/ResponseText.php
 FreeSense/lib/Http/ManagementReadChannel.php
 FreeSense/lib/Http/ManagementReadService.php
 FreeSense/lib/Http/ManagementStatus.php
@@ -300,6 +307,36 @@ FreeSense/lib/Firewall/Schedules/Schedule.php
 FreeSense/lib/Firewall/Schedules/Schedules.php
 FreeSense/lib/Firewall/Schedules/TimeRange.php
 FreeSense/lib/Fleet/FactorySeed.php
+@(root,wheel,0555) sbin/freesense-fleet
+FreeSense/lib/Fleet/EnrollmentReply.php
+FreeSense/lib/Fleet/JoinProof.php
+FreeSense/lib/Fleet/MonitorAccess.php
+FreeSense/lib/Fleet/NodeEnrollment.php
+FreeSense/lib/Fleet/NodeFiles.php
+FreeSense/lib/Fleet/NodeNetworkListener.php
+FreeSense/lib/Fleet/NodeJoin.php
+FreeSense/lib/Fleet/OverlayDevice.php
+FreeSense/lib/Fleet/NodeBackup.php
+FreeSense/lib/Fleet/NodeChangePause.php
+FreeSense/lib/Fleet/NodeCallback.php
+FreeSense/lib/Fleet/NodeDnsTemplate.php
+FreeSense/lib/Fleet/NodeTimeTemplate.php
+FreeSense/lib/Fleet/TemplateReceipt.php
+FreeSense/lib/Fleet/NodeTransport.php
+FreeSense/lib/Fleet/NodeUsers.php
+FreeSense/lib/Fleet/NodeUpdateInventory.php
+FreeSense/lib/Fleet/NodeHealth.php
+FreeSense/lib/Fleet/ProtocolServer.php
+@(root,wheel,0555) libexec/freesense-fleet-callback
+etc/cron.d/freesense-fleet-transport
+@(root,wheel,0555) etc/rc.d/freesense_fleet_prepare
+FreeSense/lib/Fleet/OverlayPlan.php
+FreeSense/lib/Fleet/PinnedConnection.php
+@(root,wheel,0555) sbin/freesense-fleet-connection
+FreeSense/lib/Fleet/PinnedController.php
+FreeSense/lib/Packages/Fleet/Status.php
+share/FreeSense/web-packages/fleet.json
+www/assets/system/central-management.js
 FreeSense/lib/Network/Interfaces/InterfaceBinding.php
 FreeSense/lib/Network/Interfaces/InterfaceAddresses.php
 FreeSense/lib/Network/Interfaces/InterfaceServices.php
@@ -330,9 +367,12 @@ FreeSense/lib/Network/Routing/IpDefaultRoute.php
 FreeSense/lib/Network/Interfaces/Ipv4AddressRuntime.php
 FreeSense/lib/Console/ApplianceConsole.php
 FreeSense/lib/Console/ConsoleActions.php
+FreeSense/lib/Console/FleetScreen.php
 FreeSense/lib/Console/BootProgress.php
 FreeSense/lib/Console/ConsoleDashboard.php
 FreeSense/lib/Console/ConsoleLock.php
+FreeSense/lib/Console/ConsoleLanguage.php
+FreeSense/lib/Console/ConsoleText.php
 FreeSense/lib/Console/FirewallRecovery.php
 FreeSense/lib/Console/FullScreenConsole.php
 FreeSense/lib/Console/UsbSettingsFlow.php
@@ -481,6 +521,7 @@ FreeSense/lib/Validation/InvalidField.php
 @(root,wheel,0555) sbin/freesense-web
 FreeSense/lib/Http/FormError.php
 FreeSense/lib/Http/Packages/ConfirmedPackagePage.php
+FreeSense/lib/Http/Packages/PackageRefused.php
 FreeSense/lib/Http/Interfaces/InterfaceAssignmentForm.php
 FreeSense/lib/Http/Interfaces/InterfaceAssignmentsPage.php
 FreeSense/lib/Http/Interfaces/InterfaceSettingsForm.php
@@ -493,6 +534,7 @@ FreeSense/lib/Http/Packages/PackagePage.php
 FreeSense/lib/Http/Packages/PackageQueryPage.php
 FreeSense/lib/Http/Packages/PackageServiceStatus.php
 FreeSense/lib/Http/System/ServiceControlForm.php
+FreeSense/lib/Http/System/FleetChangeForm.php
 FreeSense/lib/Http/Packages/PackageRegistration.php
 FreeSense/lib/Live/StatusTickets.php
 FreeSense/lib/Live/StatusWebSocket.php
@@ -516,11 +558,13 @@ FreeSense/lib/Tui/Console.php
 FreeSense/lib/Tui/Frame.php
 FreeSense/lib/Tui/Keyboard.php
 FreeSense/lib/Tui/Painter.php
+FreeSense/lib/Tui/TextWidth.php
 FreeSense/lib/Tui/Theme.php
 FreeSense/lib/System/LocalAdministrator.php
 FreeSense/web/shell.html
 www/assets/shell/app.js
 www/assets/shell/legacy-pages.js
+www/assets/shell/page-intro.js
 www/assets/shared/commands.js
 www/assets/shared/field-types.js
 www/assets/shared/formats.js
@@ -559,6 +603,7 @@ www/assets/shell/icons/check.svg
 www/assets/shell/icons/chevron.svg
 www/assets/shell/icons/close.svg
 www/assets/shell/icons/indeterminate.svg
+www/assets/shell/icons/search.svg
 www/assets/third-party/fontawesome/LICENSE.txt
 www/assets/third-party/fontawesome/css/all.min.css
 www/assets/third-party/fontawesome/webfonts/fa-brands-400.woff2
@@ -591,7 +636,6 @@ www/assets/shell/notices.css
 www/assets/shell/notices.js
 www/assets/shell/sign-in.js
 www/assets/shared/language.js
-www/assets/locales/de.js
 FreeSense/lib/Firewall/Diagnostics/NativeStateRecord.php
 FreeSense/lib/Firewall/Diagnostics/StateFilter.php
 FreeSense/lib/Firewall/Diagnostics/StateScan.php
@@ -616,6 +660,7 @@ etc/rc.conf.d/syslogd/freesense-remote
 etc/syslog.d/freesense-filterlog.conf
 etc/devd/freesense-linkup.conf
 etc/newsyslog.conf.d/freesense-filterlog.conf
+etc/cron.d/freesense-fleet-enroll
 etc/cron.d/freesense-filterlog
 etc/cron.d/freesense-firewall-hostnames
 etc/cron.d/freesense-firewall-schedules
@@ -672,6 +717,7 @@ www/assets/interfaces/nic-settings.js
 FreeSense/lib/Network/Interfaces/InterfaceGroupService.php
 FreeSense/lib/Network/Interfaces/NativeGroupMembership.php
 @(root,wheel,0555) etc/rc.d/freesense_ifgroups
+@(root,wheel,0555) etc/rc.d/freesense_pfsync
 @(root,wheel,0555) sbin/freesense-ifgroups
 FreeSense/lib/Network/Devices/DeviceActivation.php
 FreeSense/lib/Network/Devices/DeviceCatalog.php
@@ -1191,6 +1237,8 @@ FreeSense/lib/System/RestApi/RestApiNetworks.php
 FreeSense/lib/System/RestApi/RestApiRequestLog.php
 FreeSense/lib/Firewall/Automatic/ApiListenerPermits.php
 FreeSense/lib/Http/RestApiAccess.php
+FreeSense/lib/Http/RequestLanguage.php
+FreeSense/lib/Http/ResponseTranslation.php
 FreeSense/lib/Http/System/RestApiListenerForm.php
 FreeSense/lib/Http/System/RestApiLogForm.php
 FreeSense/lib/Http/System/RestApiStatusPage.php
@@ -1282,6 +1330,9 @@ etc/cron.d/freesense-remote-backup
 etc/cron.d/freesense-bogons
 etc/cron.d/freesense-url-alias
 share/FreeSense/bogons/bogons
+share/FreeSense/lang/core/da_DK.json
+share/FreeSense/lang/core/de_DE.json
+share/FreeSense/lang/core/en_US.json
 share/FreeSense/bogons/bogonsv6
 @(root,wheel,0555) etc/rc.d/freesense_be_health
 @(root,wheel,0555) etc/rc.d/freesense_zfs_be_mounts
