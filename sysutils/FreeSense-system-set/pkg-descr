@@ -1,0 +1,4 @@
+Meta package of the FreeSense System layer. It requires the exact versions of
+FreeSense-system and FreeSense-native of one build and the Base ABI they were
+built against, so a device can move the System layer only together with a
+compatible Base layer.

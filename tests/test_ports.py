@@ -1,6 +1,7 @@
 """The System port against the code: PHP extensions, package names and versions."""
 # Copyright (c) 2026 The FreeSense Project. SPDX-License-Identifier: Apache-2.0
 
+import json
 from pathlib import Path
 import re
 import unittest
@@ -70,6 +71,48 @@ class SystemPortTest(unittest.TestCase):
         self.assertIn("FreeSense-native=${FREESENSE_VERSION}:sysutils/FreeSense-native", self.system["RUN_DEPENDS"])
         abi = makefile("sysutils/FreeSense-platform-abi")
         self.assertEqual("${FREESENSE_PACKAGE_TRAIN}.0", abi["DISTVERSION"], "Optional Packages depend on the train, not a build")
+
+
+class BaseAbiTest(unittest.TestCase):
+    """The Base ABI counter: marker port, the set, and who depends on it (freesense-os-base/build/layers.json)."""
+
+    LOCK = json.loads((PORTS.parent / "freesense-os-base/build/lock.json").read_text(encoding="utf-8"))
+
+    def test_the_marker_port_carries_the_counter_as_its_version(self) -> None:
+        marker = makefile("sysutils/FreeSense-base-abi")
+        self.assertEqual("FreeSense-base-abi", marker["PORTNAME"])
+        self.assertEqual("${FREESENSE_BASE_ABI}", marker["DISTVERSION"])
+        self.assertEqual(str(self.LOCK["base_abi"]), marker["FREESENSE_BASE_ABI"], "the default is the lock's counter")
+
+    def test_every_compiled_system_package_and_the_set_require_the_counter(self) -> None:
+        dependency = "FreeSense-base-abi=${FREESENSE_BASE_ABI}:sysutils/FreeSense-base-abi"
+        for origin in ("security/FreeSense-system", "sysutils/FreeSense-native", "sysutils/FreeSense-system-set"):
+            port = makefile(origin)
+            self.assertIn(dependency, port["RUN_DEPENDS"], origin)
+            self.assertEqual(str(self.LOCK["base_abi"]), port["FREESENSE_BASE_ABI"], origin)
+
+    def test_the_system_set_pins_the_system_packages_of_one_build(self) -> None:
+        port = makefile("sysutils/FreeSense-system-set")
+        self.assertEqual("${FREESENSE_VERSION}", port["DISTVERSION"])
+        for pin in ("FreeSense-system=${FREESENSE_VERSION}:security/FreeSense-system",
+                    "FreeSense-native=${FREESENSE_VERSION}:sysutils/FreeSense-native",
+                    "FreeSense-platform-abi=${FREESENSE_PACKAGE_TRAIN}.0:sysutils/FreeSense-platform-abi"):
+            self.assertIn(pin, port["RUN_DEPENDS"])
+
+    def test_the_build_script_passes_the_counter_and_builds_the_marker_first_and_the_set_last(self) -> None:
+        script = (PORTS / "build-packages.sh").read_text(encoding="utf-8")
+        self.assertIn('FREESENSE_BASE_ABI="$base_abi"', script)
+        self.assertIn("getopts p:d:o:v:a:w:s:l option", script)
+        self.assertIn("origins=$abi_marker", script)
+        self.assertIn('origins="$origins $system $system_set"', script)
+
+    def test_every_port_has_a_layer_in_the_rule_table(self) -> None:
+        rules = json.loads((PORTS.parent / "freesense-os-base/build/layers.json").read_text(encoding="utf-8"))
+        named = {rule["name"]: rule["layer"] for rule in rules["rules"] if "name" in rule}
+        for makefile_path in sorted(PORTS.glob("*/*/Makefile")):
+            name = makefile(makefile_path.parent.relative_to(PORTS).as_posix())["PORTNAME"]
+            self.assertIn(name, named, f"{name} has no rule in build/layers.json")
+        self.assertEqual("base", named["FreeSense-base-abi"])
 
 
 if __name__ == "__main__":

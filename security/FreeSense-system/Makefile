@@ -5,6 +5,8 @@ PORTNAME=	FreeSense-system
 # Development builds are 2.0.0.a.YYYYMMDD.HHMM (build-packages.sh): ordered by date, above 1.2, below the 2.0.0 release.
 FREESENSE_PACKAGE_TRAIN?=	2.0
 FREESENSE_VERSION?=	${FREESENSE_PACKAGE_TRAIN}.0.a.0
+# The Base ABI this build was made against (freesense-os-base/build/lock.json base_abi, passed by build-packages.sh -a).
+FREESENSE_BASE_ABI?=	1
 DISTVERSION=	${FREESENSE_VERSION}
 CATEGORIES=	security
 DISTFILES=
@@ -21,7 +23,8 @@ IGNORE_WITH_PHP=	82 83 84 85
 # stock php86 packages; openssl, hash and json are part of php86 itself. intl serves international domain names (as in 1.2).
 USE_PHP=	ctype curl dom filter iconv intl ldap openssl pcntl posix sodium sqlite3 zlib
 TEST_DEPENDS=	php86-tokenizer>=0:devel/php86-tokenizer
-RUN_DEPENDS+=	FreeSense-platform-abi=${FREESENSE_PACKAGE_TRAIN}.0:sysutils/FreeSense-platform-abi \
+RUN_DEPENDS+=	FreeSense-base-abi=${FREESENSE_BASE_ABI}:sysutils/FreeSense-base-abi \
+		FreeSense-platform-abi=${FREESENSE_PACKAGE_TRAIN}.0:sysutils/FreeSense-platform-abi \
 		FreeSense-native=${FREESENSE_VERSION}:sysutils/FreeSense-native \
 		kea>=3.2.1:net/kea \
 		dpinger>=3.7:net/dpinger \

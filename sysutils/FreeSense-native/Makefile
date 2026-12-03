@@ -5,6 +5,8 @@ PORTNAME=	FreeSense-native
 # The same build version as FreeSense-system, which depends on exactly this one.
 FREESENSE_PACKAGE_TRAIN?=	2.0
 FREESENSE_VERSION?=	${FREESENSE_PACKAGE_TRAIN}.0.a.0
+# Compiled against the Base layer: the ABI counter it was built for (build-packages.sh -a).
+FREESENSE_BASE_ABI?=	1
 DISTVERSION=	${FREESENSE_VERSION}
 CATEGORIES=	sysutils
 DISTFILES=
@@ -13,6 +15,8 @@ MAINTAINER=	dev@freesense.org
 COMMENT=	Read-only native system helper for the FreeSense System package
 WWW=		https://freesense.org/
 LICENSE=	APACHE20
+
+RUN_DEPENDS=	FreeSense-base-abi=${FREESENSE_BASE_ABI}:sysutils/FreeSense-base-abi
 
 NO_CONFIGURE=	yes
 NO_MTREE=	yes

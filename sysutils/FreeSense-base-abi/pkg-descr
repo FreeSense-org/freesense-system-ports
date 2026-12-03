@@ -1,0 +1,4 @@
+Identifies the ABI counter of the FreeSense Base layer (world, kernel, libraries).
+Its version is the counter. Compiled FreeSense System packages depend on the value
+they were built against; the counter moves when a base change affects compiled
+FreeSense code.

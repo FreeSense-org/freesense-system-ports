@@ -7,11 +7,12 @@
 #
 # usage: build-packages.sh -p PORTSDIR -l
 #          print the names of the third-party packages that the ports run with, one per line
-#        build-packages.sh -p PORTSDIR -d DEPSDIR -o OUTDIR [-v VERSION] [-w WORKDIR] [-s SOURCE_ROOT]
+#        build-packages.sh -p PORTSDIR -d DEPSDIR -o OUTDIR [-v VERSION] [-a BASE_ABI] [-w WORKDIR] [-s SOURCE_ROOT]
 #          DEPSDIR      holds the .pkg files named by -l (more files are ignored)
 #          OUTDIR       receives the built .pkg files
 #          VERSION      package version of FreeSense-system and FreeSense-native
 #                       (default 2.0.0.a.YYYYMMDD.HHMM from SOURCE_DATE_EPOCH, else now)
+#          BASE_ABI     the Base ABI counter (build/lock.json base_abi, default 1) the compiled packages are built for
 #          WORKDIR      scratch space, removed first (default /tmp/freesense-ports)
 #          SOURCE_ROOT  holds freesense/src and freesense-native (default: the parent of this directory)
 # Runs on FreeBSD, as root. The dependencies are only registered in a scratch root under WORKDIR; the host's packages
@@ -29,13 +30,14 @@ die() {
 
 here=$(cd "$(dirname "$0")" && pwd)
 source_root=$(dirname "$here")
-ports='' deps='' out='' version='' work=/tmp/freesense-ports list=''
-while getopts p:d:o:v:w:s:l option; do
+ports='' deps='' out='' version='' work=/tmp/freesense-ports list='' base_abi=${FREESENSE_BASE_ABI:-1}
+while getopts p:d:o:v:a:w:s:l option; do
 	case $option in
 		p) ports=$OPTARG ;;
 		d) deps=$OPTARG ;;
 		o) out=$OPTARG ;;
 		v) version=$OPTARG ;;
+		a) base_abi=$OPTARG ;;
 		w) work=$OPTARG ;;
 		s) source_root=$OPTARG ;;
 		l) list=yes ;;
@@ -48,23 +50,32 @@ train=${FREESENSE_PACKAGE_TRAIN:-2.0}
 case $version in
 	*[!0-9a-z._]*) die "invalid version $version" ;;
 esac
+case $base_abi in
+	'' | 0* | *[!0-9]*) die "invalid base ABI $base_abi" ;;
+esac
 
-# The System last: the others must be registered before its dependency list can be written.
+# The Base ABI marker first: the compiled packages depend on it, so it must be registered before they are built. The
+# System after the others, and its set last: the others must be registered before a dependency list can be written.
+abi_marker=sysutils/FreeSense-base-abi
 system=security/FreeSense-system
-origins=
+system_set=sysutils/FreeSense-system-set
+origins=$abi_marker
 for makefile in "$here"/*/*/Makefile; do
 	origin=${makefile#"$here"/}
 	origin=${origin%/Makefile}
-	[ "$origin" = "$system" ] || origins="$origins $origin"
+	case $origin in
+		"$abi_marker" | "$system" | "$system_set") ;;
+		*) origins="$origins $origin" ;;
+	esac
 done
-origins="$origins $system"
+origins="$origins $system $system_set"
 
 php_ext_dir=
 port_make() {
 	origin=$1
 	shift
 	make -C "$here/$origin" PORTSDIR="$ports" OVERLAYS="$here" BATCH=yes \
-		FREESENSE_PACKAGE_TRAIN="$train" FREESENSE_VERSION="$version" \
+		FREESENSE_PACKAGE_TRAIN="$train" FREESENSE_VERSION="$version" FREESENSE_BASE_ABI="$base_abi" \
 		FREESENSE_REFACTOR_SRC="$source_root/freesense/src" FREESENSE_NATIVE_SRC="$source_root/freesense-native" \
 		WRKDIRPREFIX="$work/obj" PACKAGES="$work/packages" DISTDIR="$work/distfiles" PORT_DBDIR="$work/portdb" \
 		${php_ext_dir:+PHP_EXT_DIR="$php_ext_dir"} "$@"
