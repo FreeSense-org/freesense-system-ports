@@ -1225,6 +1225,7 @@ FreeSense/lib/System/Update/CurlReleaseFetcher.php
 FreeSense/lib/System/Update/Release.php
 FreeSense/lib/System/Update/ReleaseChannel.php
 FreeSense/lib/System/Update/ReleaseCheck.php
+FreeSense/lib/System/Update/DeviceTimezone.php
 FreeSense/lib/System/Update/ReleaseDevice.php
 FreeSense/lib/System/Update/ReleaseFetcher.php
 FreeSense/lib/System/Update/ReleaseInstaller.php
