@@ -545,6 +545,7 @@ FreeSense/lib/Validation/InvalidField.php
 @(root,wheel,0555) sbin/freesense-web
 FreeSense/lib/Http/FormError.php
 FreeSense/lib/Http/Packages/ConfirmedPackagePage.php
+FreeSense/lib/Http/Packages/IdentityAwarePackagePage.php
 FreeSense/lib/Http/Packages/PackageRefused.php
 FreeSense/lib/Http/Interfaces/InterfaceAssignmentForm.php
 FreeSense/lib/Http/Interfaces/InterfaceAssignmentsPage.php
