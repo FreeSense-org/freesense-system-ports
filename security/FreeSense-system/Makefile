@@ -50,7 +50,7 @@ RUN_DEPENDS=	bind-tools>=0:dns/bind-tools \
 		${PHP_PKGNAMEPREFIX}pear-Net_IPv6>=0:net/pear-Net_IPv6@${PHP_FLAVOR} \
 		${PHP_PKGNAMEPREFIX}pear-XML_RPC2>=0:net/pear-XML_RPC2@${PHP_FLAVOR} \
 		${PHP_PKGNAMEPREFIX}FreeSense-module>=0:devel/php-FreeSense-module@${PHP_FLAVOR} \
-		${PHP_PKGNAMEPREFIX}phpseclib>=2.0.56:security/phpseclib@${PHP_FLAVOR} \
+		${PHP_PKGNAMEPREFIX}phpseclib>=2.0.57:security/phpseclib@${PHP_FLAVOR} \
 		FreeSense-Status_Monitoring${PHP_PKGNAMESUFFIX}>=0:sysutils/FreeSense-Status_Monitoring@${PHP_FLAVOR} \
 		FreeSense-composer-deps>=0:devel/FreeSense-composer-deps \
 		FreeSense-upgrade>=0:sysutils/FreeSense-upgrade \
