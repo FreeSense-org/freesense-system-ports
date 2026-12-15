@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
+class ComposerStaticInit739b6b59586fa93b8b27070445b0b177
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -334,9 +334,12 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Cache\\Adapter\\FilesystemAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/FilesystemAdapter.php',
         'Symfony\\Component\\Cache\\Adapter\\FilesystemTagAwareAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/FilesystemTagAwareAdapter.php',
         'Symfony\\Component\\Cache\\Adapter\\MemcachedAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/MemcachedAdapter.php',
+        'Symfony\\Component\\Cache\\Adapter\\MongoDbAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/MongoDbAdapter.php',
+        'Symfony\\Component\\Cache\\Adapter\\MongoDbTagAwareAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/MongoDbTagAwareAdapter.php',
         'Symfony\\Component\\Cache\\Adapter\\NullAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/NullAdapter.php',
         'Symfony\\Component\\Cache\\Adapter\\ParameterNormalizer' => __DIR__ . '/..' . '/symfony/cache/Adapter/ParameterNormalizer.php',
         'Symfony\\Component\\Cache\\Adapter\\PdoAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/PdoAdapter.php',
+        'Symfony\\Component\\Cache\\Adapter\\PdoTagAwareAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/PdoTagAwareAdapter.php',
         'Symfony\\Component\\Cache\\Adapter\\PhpArrayAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/PhpArrayAdapter.php',
         'Symfony\\Component\\Cache\\Adapter\\PhpFilesAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/PhpFilesAdapter.php',
         'Symfony\\Component\\Cache\\Adapter\\ProxyAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/ProxyAdapter.php',
@@ -347,7 +350,15 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Cache\\Adapter\\TagAwareAdapterInterface' => __DIR__ . '/..' . '/symfony/cache/Adapter/TagAwareAdapterInterface.php',
         'Symfony\\Component\\Cache\\Adapter\\TraceableAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/TraceableAdapter.php',
         'Symfony\\Component\\Cache\\Adapter\\TraceableTagAwareAdapter' => __DIR__ . '/..' . '/symfony/cache/Adapter/TraceableTagAwareAdapter.php',
+        'Symfony\\Component\\Cache\\CacheBundle' => __DIR__ . '/..' . '/symfony/cache/CacheBundle.php',
         'Symfony\\Component\\Cache\\CacheItem' => __DIR__ . '/..' . '/symfony/cache/CacheItem.php',
+        'Symfony\\Component\\Cache\\CacheWarmer\\AbstractPhpFileCacheWarmer' => __DIR__ . '/..' . '/symfony/cache/CacheWarmer/AbstractPhpFileCacheWarmer.php',
+        'Symfony\\Component\\Cache\\CacheWarmer\\CachePoolClearerCacheWarmer' => __DIR__ . '/..' . '/symfony/cache/CacheWarmer/CachePoolClearerCacheWarmer.php',
+        'Symfony\\Component\\Cache\\Command\\CachePoolClearCommand' => __DIR__ . '/..' . '/symfony/cache/Command/CachePoolClearCommand.php',
+        'Symfony\\Component\\Cache\\Command\\CachePoolDeleteCommand' => __DIR__ . '/..' . '/symfony/cache/Command/CachePoolDeleteCommand.php',
+        'Symfony\\Component\\Cache\\Command\\CachePoolInvalidateTagsCommand' => __DIR__ . '/..' . '/symfony/cache/Command/CachePoolInvalidateTagsCommand.php',
+        'Symfony\\Component\\Cache\\Command\\CachePoolListCommand' => __DIR__ . '/..' . '/symfony/cache/Command/CachePoolListCommand.php',
+        'Symfony\\Component\\Cache\\Command\\CachePoolPruneCommand' => __DIR__ . '/..' . '/symfony/cache/Command/CachePoolPruneCommand.php',
         'Symfony\\Component\\Cache\\DataCollector\\CacheDataCollector' => __DIR__ . '/..' . '/symfony/cache/DataCollector/CacheDataCollector.php',
         'Symfony\\Component\\Cache\\DependencyInjection\\CacheCollectorPass' => __DIR__ . '/..' . '/symfony/cache/DependencyInjection/CacheCollectorPass.php',
         'Symfony\\Component\\Cache\\DependencyInjection\\CachePoolClearerPass' => __DIR__ . '/..' . '/symfony/cache/DependencyInjection/CachePoolClearerPass.php',
@@ -357,6 +368,8 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Cache\\Exception\\CacheException' => __DIR__ . '/..' . '/symfony/cache/Exception/CacheException.php',
         'Symfony\\Component\\Cache\\Exception\\InvalidArgumentException' => __DIR__ . '/..' . '/symfony/cache/Exception/InvalidArgumentException.php',
         'Symfony\\Component\\Cache\\Exception\\LogicException' => __DIR__ . '/..' . '/symfony/cache/Exception/LogicException.php',
+        'Symfony\\Component\\Cache\\Internal\\ChainAdapterCallback' => __DIR__ . '/..' . '/symfony/cache/Internal/ChainAdapterCallback.php',
+        'Symfony\\Component\\Cache\\Internal\\TraceableAdapterCallback' => __DIR__ . '/..' . '/symfony/cache/Internal/TraceableAdapterCallback.php',
         'Symfony\\Component\\Cache\\LockRegistry' => __DIR__ . '/..' . '/symfony/cache/LockRegistry.php',
         'Symfony\\Component\\Cache\\Marshaller\\DefaultMarshaller' => __DIR__ . '/..' . '/symfony/cache/Marshaller/DefaultMarshaller.php',
         'Symfony\\Component\\Cache\\Marshaller\\DeflateMarshaller' => __DIR__ . '/..' . '/symfony/cache/Marshaller/DeflateMarshaller.php',
@@ -366,6 +379,7 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Cache\\Messenger\\EarlyExpirationDispatcher' => __DIR__ . '/..' . '/symfony/cache/Messenger/EarlyExpirationDispatcher.php',
         'Symfony\\Component\\Cache\\Messenger\\EarlyExpirationHandler' => __DIR__ . '/..' . '/symfony/cache/Messenger/EarlyExpirationHandler.php',
         'Symfony\\Component\\Cache\\Messenger\\EarlyExpirationMessage' => __DIR__ . '/..' . '/symfony/cache/Messenger/EarlyExpirationMessage.php',
+        'Symfony\\Component\\Cache\\Messenger\\EarlyExpirationResult' => __DIR__ . '/..' . '/symfony/cache/Messenger/EarlyExpirationResult.php',
         'Symfony\\Component\\Cache\\PruneableInterface' => __DIR__ . '/..' . '/symfony/cache/PruneableInterface.php',
         'Symfony\\Component\\Cache\\Psr16Cache' => __DIR__ . '/..' . '/symfony/cache/Psr16Cache.php',
         'Symfony\\Component\\Cache\\ResettableInterface' => __DIR__ . '/..' . '/symfony/cache/ResettableInterface.php',
@@ -374,6 +388,8 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Cache\\Traits\\ContractsTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/ContractsTrait.php',
         'Symfony\\Component\\Cache\\Traits\\FilesystemCommonTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/FilesystemCommonTrait.php',
         'Symfony\\Component\\Cache\\Traits\\FilesystemTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/FilesystemTrait.php',
+        'Symfony\\Component\\Cache\\Traits\\MongoDbTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/MongoDbTrait.php',
+        'Symfony\\Component\\Cache\\Traits\\PdoTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/PdoTrait.php',
         'Symfony\\Component\\Cache\\Traits\\ProxyTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/ProxyTrait.php',
         'Symfony\\Component\\Cache\\Traits\\Redis62ProxyTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/Redis62ProxyTrait.php',
         'Symfony\\Component\\Cache\\Traits\\Redis63ProxyTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/Redis63ProxyTrait.php',
@@ -393,12 +409,16 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Cache\\Traits\\Relay\\Relay40Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay40Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\Relay502Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay502Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\Relay50Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay50Trait.php',
+        'Symfony\\Component\\Cache\\Traits\\Relay\\Relay61Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay61Trait.php',
+        'Symfony\\Component\\Cache\\Traits\\Relay\\Relay62Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay62Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\RelayCluster20Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/RelayCluster20Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\RelayCluster21Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/RelayCluster21Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\RelayCluster30Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/RelayCluster30Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\RelayCluster40Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/RelayCluster40Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\RelayCluster502Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/RelayCluster502Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\RelayCluster50Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/RelayCluster50Trait.php',
+        'Symfony\\Component\\Cache\\Traits\\Relay\\RelayCluster61Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/RelayCluster61Trait.php',
+        'Symfony\\Component\\Cache\\Traits\\Relay\\RelayCluster62Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/RelayCluster62Trait.php',
         'Symfony\\Component\\Console\\Application' => __DIR__ . '/..' . '/symfony/console/Application.php',
         'Symfony\\Component\\Console\\ArgumentResolver\\ArgumentResolver' => __DIR__ . '/..' . '/symfony/console/ArgumentResolver/ArgumentResolver.php',
         'Symfony\\Component\\Console\\ArgumentResolver\\ArgumentResolverInterface' => __DIR__ . '/..' . '/symfony/console/ArgumentResolver/ArgumentResolverInterface.php',
@@ -426,10 +446,13 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Console\\Attribute\\MapDateTime' => __DIR__ . '/..' . '/symfony/console/Attribute/MapDateTime.php',
         'Symfony\\Component\\Console\\Attribute\\MapInput' => __DIR__ . '/..' . '/symfony/console/Attribute/MapInput.php',
         'Symfony\\Component\\Console\\Attribute\\Option' => __DIR__ . '/..' . '/symfony/console/Attribute/Option.php',
+        'Symfony\\Component\\Console\\Attribute\\Reflection\\DocBlockTypeResolver' => __DIR__ . '/..' . '/symfony/console/Attribute/Reflection/DocBlockTypeResolver.php',
         'Symfony\\Component\\Console\\Attribute\\Reflection\\ReflectionMember' => __DIR__ . '/..' . '/symfony/console/Attribute/Reflection/ReflectionMember.php',
         'Symfony\\Component\\Console\\Attribute\\ValueResolver' => __DIR__ . '/..' . '/symfony/console/Attribute/ValueResolver.php',
         'Symfony\\Component\\Console\\CI\\GithubActionReporter' => __DIR__ . '/..' . '/symfony/console/CI/GithubActionReporter.php',
+        'Symfony\\Component\\Console\\CI\\GitlabCiReporter' => __DIR__ . '/..' . '/symfony/console/CI/GitlabCiReporter.php',
         'Symfony\\Component\\Console\\Color' => __DIR__ . '/..' . '/symfony/console/Color.php',
+        'Symfony\\Component\\Console\\CommandChain' => __DIR__ . '/..' . '/symfony/console/CommandChain.php',
         'Symfony\\Component\\Console\\CommandLoader\\CommandLoaderInterface' => __DIR__ . '/..' . '/symfony/console/CommandLoader/CommandLoaderInterface.php',
         'Symfony\\Component\\Console\\CommandLoader\\ContainerCommandLoader' => __DIR__ . '/..' . '/symfony/console/CommandLoader/ContainerCommandLoader.php',
         'Symfony\\Component\\Console\\CommandLoader\\FactoryCommandLoader' => __DIR__ . '/..' . '/symfony/console/CommandLoader/FactoryCommandLoader.php',
@@ -487,6 +510,7 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Console\\Exception\\NamespaceNotFoundException' => __DIR__ . '/..' . '/symfony/console/Exception/NamespaceNotFoundException.php',
         'Symfony\\Component\\Console\\Exception\\RunCommandFailedException' => __DIR__ . '/..' . '/symfony/console/Exception/RunCommandFailedException.php',
         'Symfony\\Component\\Console\\Exception\\RuntimeException' => __DIR__ . '/..' . '/symfony/console/Exception/RuntimeException.php',
+        'Symfony\\Component\\Console\\Exception\\UnexpectedArgumentException' => __DIR__ . '/..' . '/symfony/console/Exception/UnexpectedArgumentException.php',
         'Symfony\\Component\\Console\\Formatter\\NullOutputFormatter' => __DIR__ . '/..' . '/symfony/console/Formatter/NullOutputFormatter.php',
         'Symfony\\Component\\Console\\Formatter\\NullOutputFormatterStyle' => __DIR__ . '/..' . '/symfony/console/Formatter/NullOutputFormatterStyle.php',
         'Symfony\\Component\\Console\\Formatter\\OutputFormatter' => __DIR__ . '/..' . '/symfony/console/Formatter/OutputFormatter.php',
@@ -495,6 +519,7 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Console\\Formatter\\OutputFormatterStyleInterface' => __DIR__ . '/..' . '/symfony/console/Formatter/OutputFormatterStyleInterface.php',
         'Symfony\\Component\\Console\\Formatter\\OutputFormatterStyleStack' => __DIR__ . '/..' . '/symfony/console/Formatter/OutputFormatterStyleStack.php',
         'Symfony\\Component\\Console\\Formatter\\WrappableOutputFormatterInterface' => __DIR__ . '/..' . '/symfony/console/Formatter/WrappableOutputFormatterInterface.php',
+        'Symfony\\Component\\Console\\Helper\\CommandInvocation' => __DIR__ . '/..' . '/symfony/console/Helper/CommandInvocation.php',
         'Symfony\\Component\\Console\\Helper\\DebugFormatterHelper' => __DIR__ . '/..' . '/symfony/console/Helper/DebugFormatterHelper.php',
         'Symfony\\Component\\Console\\Helper\\DescriptorHelper' => __DIR__ . '/..' . '/symfony/console/Helper/DescriptorHelper.php',
         'Symfony\\Component\\Console\\Helper\\Dumper' => __DIR__ . '/..' . '/symfony/console/Helper/Dumper.php',
@@ -523,6 +548,7 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Component\\Console\\Input\\ArgvInput' => __DIR__ . '/..' . '/symfony/console/Input/ArgvInput.php',
         'Symfony\\Component\\Console\\Input\\ArrayInput' => __DIR__ . '/..' . '/symfony/console/Input/ArrayInput.php',
         'Symfony\\Component\\Console\\Input\\File\\InputFile' => __DIR__ . '/..' . '/symfony/console/Input/File/InputFile.php',
+        'Symfony\\Component\\Console\\Input\\File\\InputFileType' => __DIR__ . '/..' . '/symfony/console/Input/File/InputFileType.php',
         'Symfony\\Component\\Console\\Input\\Input' => __DIR__ . '/..' . '/symfony/console/Input/Input.php',
         'Symfony\\Component\\Console\\Input\\InputArgument' => __DIR__ . '/..' . '/symfony/console/Input/InputArgument.php',
         'Symfony\\Component\\Console\\Input\\InputAwareInterface' => __DIR__ . '/..' . '/symfony/console/Input/InputAwareInterface.php',
@@ -622,6 +648,7 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
         'Symfony\\Contracts\\Service\\ServiceProviderInterface' => __DIR__ . '/..' . '/symfony/service-contracts/ServiceProviderInterface.php',
         'Symfony\\Contracts\\Service\\ServiceSubscriberInterface' => __DIR__ . '/..' . '/symfony/service-contracts/ServiceSubscriberInterface.php',
         'Symfony\\Contracts\\Service\\ServiceSubscriberTrait' => __DIR__ . '/..' . '/symfony/service-contracts/ServiceSubscriberTrait.php',
+        'Symfony\\Contracts\\Service\\ShutdownInterface' => __DIR__ . '/..' . '/symfony/service-contracts/ShutdownInterface.php',
         'Symfony\\Polyfill\\Ctype\\Ctype' => __DIR__ . '/..' . '/symfony/polyfill-ctype/Ctype.php',
         'Symfony\\Polyfill\\DeepClone\\DeepClone' => __DIR__ . '/..' . '/symfony/polyfill-deepclone/DeepClone.php',
         'Symfony\\Polyfill\\Intl\\Grapheme\\Grapheme' => __DIR__ . '/..' . '/symfony/polyfill-intl-grapheme/Grapheme.php',
@@ -635,10 +662,10 @@ class ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInitd0c20ce95eb1e5e3a435fa266f6db9ee::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit739b6b59586fa93b8b27070445b0b177::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit739b6b59586fa93b8b27070445b0b177::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInit739b6b59586fa93b8b27070445b0b177::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInit739b6b59586fa93b8b27070445b0b177::$classMap;
 
         }, null, ClassLoader::class);
     }
