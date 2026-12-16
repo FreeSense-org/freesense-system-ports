@@ -282,6 +282,7 @@ FreeSense/include/vendor/symfony/cache/Traits/Relay/Relay502Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/Relay50Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/Relay61Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/Relay62Trait.php
+FreeSense/include/vendor/symfony/cache/Traits/Relay/Relay63Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/RelayCluster20Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/RelayCluster21Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/RelayCluster30Trait.php
@@ -290,6 +291,7 @@ FreeSense/include/vendor/symfony/cache/Traits/Relay/RelayCluster502Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/RelayCluster50Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/RelayCluster61Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/Relay/RelayCluster62Trait.php
+FreeSense/include/vendor/symfony/cache/Traits/Relay/RelayCluster63Trait.php
 FreeSense/include/vendor/symfony/cache/Traits/RelayClusterProxy.php
 FreeSense/include/vendor/symfony/cache/Traits/RelayProxy.php
 FreeSense/include/vendor/symfony/cache/Traits/ValueWrapper.php
