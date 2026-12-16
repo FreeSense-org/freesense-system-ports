@@ -184,6 +184,9 @@ ip6_print(struct sbuf *sbuf, const u_char *bp, u_int length)
 	if (length < len)
 		sbuf_printf(sbuf, "error='truncated-ip6 - %u bytes missing!',",
 			len - length);
+	/* from here on len is what is really there */
+	if (len > length)
+		len = length;
 
 	flow = EXTRACT_32BITS(&ip6->ip6_flow);
 #if 0
@@ -215,12 +218,28 @@ ip6_print(struct sbuf *sbuf, const u_char *bp, u_int length)
 	while (cp < ipend && advance > 0) {
 		char ip6addr[INET6_ADDRSTRLEN];
 
+		if ((u_int)advance > len)
+			return;
 		cp += advance;
 		len -= advance;
 
 		if (cp == (const u_char *)(ip6 + 1)) {
 			sbuf_printf(sbuf, "%s,", inet_ntop(AF_INET6, &ip6->ip6_src, ip6addr, INET6_ADDRSTRLEN));
 			sbuf_printf(sbuf, "%s,", inet_ntop(AF_INET6, &ip6->ip6_dst, ip6addr, INET6_ADDRSTRLEN));
+		}
+
+		/* The extension header must be there completely. */
+		switch (nh) {
+		case IPPROTO_HOPOPTS:
+		case IPPROTO_DSTOPTS:
+		case IPPROTO_ROUTING:
+		case IPPROTO_FRAGMENT:
+			if (len < 8 || (nh != IPPROTO_FRAGMENT &&
+			    len < ((u_int)cp[1] + 1) << 3)) {
+				sbuf_printf(sbuf, "errormsg='[truncated extension header]',");
+				return;
+			}
+			break;
 		}
 
 		switch (nh) {
@@ -251,8 +270,7 @@ ip6_print(struct sbuf *sbuf, const u_char *bp, u_int length)
 			 * mobility header.
 			 */
 			sbuf_printf(sbuf, "MOBILITY,");
-			advance = mobility_print(sbuf, cp, len);
-			nh = *cp;
+			(void)mobility_print(sbuf, cp, len);
 			return;
 		case IPPROTO_ROUTING:
 			advance = rt6_print(sbuf, cp, len);
@@ -274,6 +292,10 @@ ip6_print(struct sbuf *sbuf, const u_char *bp, u_int length)
 			const struct udphdr *up;
 
 			up = (const struct udphdr *)cp;
+			if (len < sizeof(*up)) {
+				sbuf_printf(sbuf, "errormsg='[truncated udp header]',");
+				return;
+			}
 			sbuf_printf(sbuf, "%d,%d,%d", EXTRACT_16BITS(&up->uh_sport), EXTRACT_16BITS(&up->uh_dport),
 				EXTRACT_16BITS(&up->uh_ulen));
 
@@ -284,10 +306,14 @@ ip6_print(struct sbuf *sbuf, const u_char *bp, u_int length)
 			const struct sctphdr *sh;
 
 			sh = (const struct sctphdr *)cp;
+			if (len < sizeof(*sh)) {
+				sbuf_printf(sbuf, "errormsg='[truncated sctp header]',");
+				return;
+			}
 			sbuf_printf(sbuf, "%d,%d,%lu", EXTRACT_16BITS(&sh->src_port), EXTRACT_16BITS(&sh->dest_port),
 				len - sizeof(*sh));
 
-			break;
+			return;
 		}
 
 #if 0
