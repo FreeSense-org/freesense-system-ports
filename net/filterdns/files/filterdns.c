@@ -488,6 +488,9 @@ host_dns(struct thread_host *thr)
 		    thr->hostname);
 		if (res0 != NULL)
 			freeaddrinfo(res0);
+		/* The name does not exist: that is an answer, not a failure. */
+		if (error == EAI_NONAME)
+			return (0);
 		return (-1);
 	}
 
@@ -601,8 +604,14 @@ check_hostname(void *arg)
 			ent->flags |= ADDR_OLD;
 		}
 
-		if (thr->mask == -1)
-			(void)host_dns(thr);
+		/*
+		 * Keep the known addresses when the lookup fails, otherwise a
+		 * DNS outage empties the tables and the rules stop matching.
+		 */
+		if (thr->mask == -1 && host_dns(thr) < 0) {
+			TAILQ_FOREACH(ent, &thr->rnh, entry)
+				ent->flags &= ~ADDR_OLD;
+		}
 
 		update = 0;
 		TAILQ_FOREACH_SAFE(ent, &thr->rnh, entry, enttmp) {
