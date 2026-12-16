@@ -127,6 +127,14 @@ tcp_print(struct sbuf *sbuf, register const u_char *bp, register u_int length,
 
         tp = (const struct tcphdr *)bp;
 
+        if (length < sizeof(*tp)) {
+                if (length >= 4)
+                        sbuf_printf(sbuf, "%u,%u,0,", EXTRACT_16BITS(&tp->th_sport),
+                                     EXTRACT_16BITS(&tp->th_dport));
+                sbuf_printf(sbuf, "errormsg='[truncated tcp header]',");
+                return;
+        }
+
         hlen = (tp->th_off & 0x0f) * 4;
         if (hlen < sizeof(*tp)) {
                 sbuf_printf(sbuf, "errormsg='tcp %d [bad hdr length %u - too short < %lu]',",
@@ -200,6 +208,8 @@ tcp_print(struct sbuf *sbuf, register const u_char *bp, register u_int length,
                         if (ZEROLENOPT(opt))
                                 len = 1;
                         else {
+                                if (hlen < 2)
+                                        goto bad;
                                 len = *cp++;	/* total including type, len */
                                 if (len < 2 || len > hlen)
                                         goto bad;
@@ -240,6 +250,10 @@ tcp_print(struct sbuf *sbuf, register const u_char *bp, register u_int length,
                                 datalen = len - 2;
                                 break;
                         }
+
+                        /* The fixed size of an option must match its length byte. */
+                        if (!ZEROLENOPT(opt) && datalen != len - 2)
+                                goto bad;
 
                         /* Account for data printed */
                         cp += datalen;

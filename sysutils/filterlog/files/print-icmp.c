@@ -334,8 +334,18 @@ icmp_print(struct sbuf *sbuf, const u_char *bp, u_int plen, const u_char *bp2, i
 	const struct ip *oip;
 	const struct udphdr *ouh;
 	u_int hlen, dport, mtu;
+	union {
+		struct icmp icmp;
+		u_char raw[128];
+	} data;
 
-	dp = (const struct icmp *)bp;
+	/*
+	 * Work on a padded copy: the packet, or the one quoted in it, can end
+	 * anywhere. Header, quoted IP header with options, quoted UDP header.
+	 */
+	memset(&data, 0, sizeof(data));
+	memcpy(data.raw, bp, plen < sizeof(data.raw) ? plen : sizeof(data.raw));
+	dp = &data.icmp;
 	ip = (const struct ip *)bp2;
 
 	switch (dp->icmp_type) {

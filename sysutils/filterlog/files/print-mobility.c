@@ -165,16 +165,20 @@ int
 mobility_print(struct sbuf *sbuf, const u_char *bp, int len)
 {
 	const struct ip6_mobility *mh;
-	const u_char *ep;
 	int mhlen, hlen, type;
 	char ip6addr[INET6_ADDRSTRLEN];
+	u_char hdr[IP6M_MINLEN + 24];
 
+	/* Work on a padded copy: the packet can end anywhere. */
+	memset(hdr, 0, sizeof(hdr));
+	memcpy(hdr, bp, (size_t)len < sizeof(hdr) ? (size_t)len : sizeof(hdr));
+	bp = hdr;
 	mh = (const struct ip6_mobility *)bp;
 
+#if 0
 	/* 'ep' points to the end of available data. */
 	ep = bp + len;
 
-#if 0
 	if (!(ep - sizeof(mh->ip6m_len)) < ep) {
 		/*
 		 * There's not enough captured data to include the

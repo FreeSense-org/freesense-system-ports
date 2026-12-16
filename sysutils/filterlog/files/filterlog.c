@@ -107,6 +107,10 @@ decode_packet(u_char *user __unused, const struct pcap_pkthdr *pkthdr, const u_c
 	}
 
 #define MIN_PFLOG_HDRLEN	45
+	if (caplen < sizeof(struct pfloghdr)) {
+		sbuf_printf(&sbuf, "[|pflog]");
+		goto printsbuf;
+	}
 	hdr = (const struct pfloghdr *)packet;
 	if (hdr->length < MIN_PFLOG_HDRLEN) {
 		sbuf_printf(&sbuf, "[pflog: invalid header length!]");
@@ -114,7 +118,7 @@ decode_packet(u_char *user __unused, const struct pcap_pkthdr *pkthdr, const u_c
 	}
 	hdrlen = BPF_WORDALIGN(hdr->length);
 
-	if (filter_reasons[hdr->reason]) {
+	if (hdr->reason < nitems(filter_reasons) && filter_reasons[hdr->reason]) {
 		sbuf_clear(&sbuf);
 		return;
 	}
@@ -139,6 +143,9 @@ decode_packet(u_char *user __unused, const struct pcap_pkthdr *pkthdr, const u_c
 	/* skip to the real packet */
 	length -= hdrlen;
 	packet += hdrlen;
+	/* never read past the captured part of the packet */
+	if (length > caplen - hdrlen)
+		length = caplen - hdrlen;
 	ip = (const struct ip *)packet;
 
         if (length < 4) {

@@ -124,6 +124,10 @@ again:
 		const struct udphdr *up;
 
 		up = (const struct udphdr *)ipds->cp;
+		if (ipds->len < sizeof(*up)) {
+			sbuf_printf(sbuf, "errormsg='[truncated udp header]',");
+			break;
+		}
 		sbuf_printf(sbuf, "%d,%d,%d", EXTRACT_16BITS(&up->uh_sport), EXTRACT_16BITS(&up->uh_dport),
 			EXTRACT_16BITS(&up->uh_ulen));
 		break;
@@ -134,6 +138,10 @@ again:
 		const struct sctphdr *sh;
 
 		sh = (const struct sctphdr *)ipds->cp;
+		if (ipds->len < sizeof(*sh)) {
+			sbuf_printf(sbuf, "errormsg='[truncated sctp header]',");
+			break;
+		}
 		sbuf_printf(sbuf, "%d,%d,%lu", EXTRACT_16BITS(&sh->src_port), EXTRACT_16BITS(&sh->dest_port),
 			ipds->len - sizeof(*sh));
 
@@ -274,6 +282,9 @@ ip_print(struct sbuf *sbuf,
 	if (length < ipds->len)
 		sbuf_printf(sbuf, "error='truncated-ip %u bytes missing!',",
 			ipds->len - length);
+	/* from here on len is what is really there */
+	if (ipds->len > length)
+		ipds->len = length;
 	if (ipds->len < hlen) {
 	    sbuf_printf(sbuf, "bad-len=%u,", ipds->len);
 	    return;
