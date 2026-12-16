@@ -1,6 +1,6 @@
 PORTNAME=	FreeSense-composer-deps
 DISTVERSION=	0.6
-PORTREVISION=	3
+PORTREVISION=	4
 CATEGORIES=	devel
 
 MAINTAINER=	dev@freesense.org
@@ -14,8 +14,8 @@ SHCMD_VER=		1.7.0
 UTILS_VER=		v4.1.6
 SIMPLECACHE_VER=	3.0.0
 SIMPLEPIE_VER=		1.9.0
-CACHE_VER=		v8.2.1
-CONSOLE_VER=		v8.2.1
+CACHE_VER=		v8.2.2
+CONSOLE_VER=		v8.2.2
 
 USE_GITHUB=	nodefault
 
@@ -40,8 +40,8 @@ SYM_MBSTR_VER=	v1.44.1
 SYM_DEEPC_VER=	v1.44.1
 SYM_P85_VER=	v1.44.0
 SYM_SERV_VER=	v3.8.1
-SYM_STR_VER=	v8.2.1
-SYM_VAR_VER=	v8.2.0
+SYM_STR_VER=	v8.2.2
+SYM_VAR_VER=	v8.2.2
 GH_TUPLE+=	php-fig:cache:${PSR_CACHE_VER}:psrcache \
 		php-fig:container:${PSR_CONTA_VER}:psrcontainer \
 		php-fig:log:${PSR_LOG_VER}:psrlog \
