@@ -19,6 +19,7 @@
  * limitations under the License.
  */
 
+#include <sys/param.h>
 #include <sys/types.h>
 #include <sys/event.h>
 #include <sys/sbuf.h>
@@ -558,11 +559,22 @@ socket_read_fcgi(int fd, short event, void *arg)
 		if (len > 0) {
 			memset(buf, 0, sizeof(buf));
 
-			/* XXX: Should check if len > sizeof(buf)? */
-			terr = recv(fd, buf, len, 0);
+			terr = recv(fd, buf, MIN((size_t)len, sizeof(buf)), 0);
 			if (terr < 0) {
 				syslog(LOG_ERR, "Something happened during recv of data: %m");
 				return;
+			}
+			/* Nothing reads the content of a long record: drop the rest of it. */
+			if ((size_t)len > sizeof(buf)) {
+				char skip[4096];
+				size_t left = len - terr;
+
+				while (left > 0) {
+					terr = recv(fd, skip, MIN(left, sizeof(skip)), MSG_DONTWAIT);
+					if (terr <= 0)
+						break;
+					left -= terr;
+				}
 			}
 		}
 	} else 
@@ -634,7 +646,7 @@ socket_read_command(int fd, short event, void *arg)
 		
 tryagain:
 	bzero(buf, sizeof(buf));
-	if ((n = read (fd, buf, bufsize)) == -1) {
+	if ((n = read (fd, buf, bufsize - 1)) == -1) {
 		if (errno != EWOULDBLOCK && errno != EINTR) {
 			socket_close_command(fd, ev);
 			return;
@@ -671,8 +683,8 @@ tryagain:
 		if (**ap != '\0') {
 			if (++ap >= &argv[bufsize])
 				break;
+			i++;
 		}
-		i++;
 	}
 	if (i > 0) {
 		p = argv[i - 1];
@@ -837,8 +849,8 @@ main(void)
                 return (-1);
         }
 
-	/* 0666 */
-	if ((mset = setmode("0666")) != NULL) {
+	/* Only root may send events: they restart services and take interfaces down. */
+	if ((mset = setmode("0600")) != NULL) {
 		mode = getmode(mset, S_IRUSR|S_IWUSR | S_IRGRP|S_IWGRP | S_IROTH|S_IWOTH);
 		chmod(PATH, mode);
 		free(mset);
