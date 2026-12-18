@@ -1,6 +1,5 @@
 PORTNAME=	php85
-DISTVERSION=	8.5.13
-PORTREVISION=	1
+DISTVERSION=	8.5.14
 CATEGORIES?=	lang devel www
 MASTER_SITES=	PHP/distributions
 DISTNAME=	php-${DISTVERSION}
@@ -18,6 +17,13 @@ PHP_VER=	85
 CONFLICTS_INSTALL?=	php[0-9][0-9]${PKGNAMESUFFIX}
 
 .if !defined(PKGNAMESUFFIX)
+# FreeSense: this overlay is copied file by file over the ports tree of the
+# FreeBSD mirror, and that tree still holds the php.ini patches for 8.5.13 in
+# files/. They do not apply to 8.5.14, so FreeBSD removed them (87747338a423).
+# The patches that remain are read from files-freesense/ instead. Remove this
+# overlay once every mirror's ports commit has 8.5.14.
+PATCHDIR=	${.CURDIR}/files-freesense
+PKGMESSAGE=	${.CURDIR}/files-freesense/pkg-message
 LIB_DEPENDS=	libpcre2-8.so:devel/pcre2
 
 GNU_CONFIGURE=	yes
