@@ -61,7 +61,7 @@ class RepositoryOSVersionTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertRegex(upgrade_makefile, r"(?m)^PORTREVISION=\s*12$")
-        self.assertRegex(repoc_makefile, r"(?m)^PORTREVISION=\s*7$")
+        self.assertRegex(repoc_makefile, r"(?m)^PORTREVISION=\s*8$")
 
     def test_exit_starts_services_queued_by_pkg_scripts(self) -> None:
         exit_body = UPGRADE[UPGRADE.index("_exit() {"):]
