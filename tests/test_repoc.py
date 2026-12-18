@@ -144,6 +144,32 @@ def stable_1_1_patch_payload() -> dict[str, object]:
     return payload
 
 
+def rolling_development_payload() -> dict[str, object]:
+    """The live shape once rolling 1.2 Development is the manifest default."""
+    payload: dict[str, object] = {
+        "schema_version": "freesense.channels/v3",
+        "channels": {},
+    }
+    for name, description, version, default, system_sha, packages_sha in (
+        ("devel", "Development version", "1.2.0", True, SYSTEM_SHA, PACKAGES_SHA),
+        ("stable", "FreeSense 1.1 Stable", "1.1.12", False,
+         STABLE_SYSTEM_SHA, STABLE_PACKAGES_SHA),
+        ("testing", "FreeSense 1.1 Testing", "1.1.12", False,
+         STABLE_SYSTEM_SHA, STABLE_PACKAGES_SHA),
+    ):
+        train = version.rsplit(".", 1)[0]
+        channel = complete_channel(
+            name, description, train, default, system_sha, packages_sha,
+        )
+        channel["version"] = version
+        channel["system"]["freebsd_pin_id"] = FREEBSD_PIN
+        channel["system"]["osversion"] = OSVERSION
+        channel["packages"]["freebsd_pin_id"] = FREEBSD_PIN
+        channel["packages"]["built_against_system"] = system_sha
+        payload["channels"][name] = channel
+    return payload
+
+
 def stable_complete_devel_pending_payload() -> dict[str, object]:
     devel = complete_channel("devel", "Development version", "1.1", True)
     devel.pop("packages")
@@ -1014,6 +1040,132 @@ exec "$REAL_MV" "$@"
         self.assert_repositories_unchanged(repos)
         self.assertEqual(cache.read_bytes(), payload_bytes(cached))
         self.assertEqual(local.read_bytes(), payload_bytes(seed))
+
+    def assert_selected_channel(self, repos: Path, name: str) -> None:
+        markers = sorted(path.name for path in repos.glob("*.default"))
+        self.assertEqual(markers, [f"FreeSense-repo-{name}.default"])
+
+    def test_1_1_without_a_choice_follows_stable_not_the_devel_default(self) -> None:
+        live = rolling_development_payload()
+        for name, installed in (
+            ("release", "1.1.12-RELEASE"),
+            ("older-patch", "1.1.11-RELEASE"),
+        ):
+            with self.subTest(name=name):
+                result, repos, _, _, _ = self.run_repoc(
+                    f"home-1-1-{name}", live, installed_version=installed,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assert_selected_channel(repos, "stable")
+                self.assertTrue((repos / "FreeSense-repo-devel.conf").exists())
+                self.assertTrue((repos / "FreeSense-repo-testing.conf").exists())
+
+    def test_1_1_configured_devel_stays_on_devel(self) -> None:
+        live = rolling_development_payload()
+        result, repos, _, _, _ = self.run_repoc(
+            "home-1-1-configured-devel", live, selected="stable",
+            installed_version="1.1.12-RELEASE",
+            extra_env={"FREESENSE_SELECTED_CHANNEL": "devel"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selected_channel(repos, "devel")
+
+    def test_1_1_configured_testing_stays_on_testing(self) -> None:
+        live = rolling_development_payload()
+        result, repos, _, _, _ = self.run_repoc(
+            "home-1-1-configured-testing", live,
+            installed_version="1.1.12-RELEASE",
+            extra_env={"FREESENSE_SELECTED_CHANNEL": "testing"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selected_channel(repos, "testing")
+
+    def test_a_marker_of_another_line_is_not_a_choice(self) -> None:
+        # An earlier run wrote the devel default marker on a 1.1 system.
+        live = rolling_development_payload()
+        for name, options in (
+            ("live", {}),
+            ("local-only", {"local_seed": live, "local_only": True}),
+            ("fallback", {"cached": live, "fetch_failure": True}),
+        ):
+            with self.subTest(name=name):
+                result, repos, _, _, _ = self.run_repoc(
+                    f"home-stale-devel-{name}", live, selected="devel",
+                    installed_version="1.1.12-RELEASE", **options,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assert_selected_channel(repos, "stable")
+
+    def test_a_marker_of_the_own_line_is_kept(self) -> None:
+        live = rolling_development_payload()
+        result, repos, _, _, _ = self.run_repoc(
+            "home-own-testing-marker", live, selected="testing",
+            installed_version="1.1.12-RELEASE",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selected_channel(repos, "testing")
+
+    def test_a_marker_is_kept_when_the_own_line_has_no_channel(self) -> None:
+        # 1.0 has no channel any more; a 1.0 system that moved to Stable 1.1
+        # keeps that marker instead of falling to the Development default.
+        live = rolling_development_payload()
+        result, repos, _, _, _ = self.run_repoc(
+            "home-1-0-stable-marker", live, selected="stable",
+            installed_version="1.0.0-RELEASE",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selected_channel(repos, "stable")
+
+    def test_development_without_a_choice_follows_devel(self) -> None:
+        live = rolling_development_payload()
+        result, repos, _, _, _ = self.run_repoc(
+            "home-1-2", live, selected="stable",
+            installed_version="1.2.0-DEVELOPMENT",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selected_channel(repos, "devel")
+        self.assertFalse((repos / "FreeSense-repo-stable.conf").exists())
+
+    def test_without_an_eligible_own_channel_the_default_applies(self) -> None:
+        # A candidate-test device newer than the live Stable 1.1.12.
+        live = rolling_development_payload()
+        result, repos, _, _, _ = self.run_repoc(
+            "home-none-eligible", live, selected="stable",
+            installed_version="1.1.20-RELEASE",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selected_channel(repos, "devel")
+        self.assertFalse((repos / "FreeSense-repo-stable.conf").exists())
+
+    def test_a_pending_own_channel_uses_the_trusted_fallback(self) -> None:
+        retained = rolling_development_payload()
+        live = rolling_development_payload()
+        live["channels"]["stable"]["packages"]["verified"] = False
+        result, repos, cache, _, _ = self.run_repoc(
+            "home-pending-stable", live, cached=retained,
+            installed_version="1.1.12-RELEASE",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("selected live channel is still pending", result.stderr)
+        self.assertEqual(cache.read_bytes(), payload_bytes(retained))
+        self.assert_selected_channel(repos, "stable")
+
+    def test_arm64_1_1_without_a_choice_follows_stable(self) -> None:
+        live = rolling_development_payload()
+        for channel in live["channels"].values():
+            channel["architecture"] = "arm64"
+            channel["package_arch"] = "aarch64"
+            channel["abi"] = "FreeBSD:16:aarch64"
+            channel["altabi"] = "freebsd:16:aarch64:64"
+            for kind in ("system", "packages"):
+                channel[kind]["url"] = channel[kind]["url"].replace("/amd64", "/aarch64")
+        result, repos, _, _, _ = self.run_repoc(
+            "home-arm64", live, selected="devel",
+            installed_version="1.1.12-RELEASE",
+            machine_arch="arm64", processor_arch="aarch64",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selected_channel(repos, "stable")
 
     def test_failed_repository_swap_recovers_previous_directory(self) -> None:
         result, repos, _, _, _ = self.run_repoc(
