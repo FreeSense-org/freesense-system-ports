@@ -1126,6 +1126,40 @@ exec "$REAL_MV" "$@"
         self.assert_selected_channel(repos, "devel")
         self.assertFalse((repos / "FreeSense-repo-stable.conf").exists())
 
+    def with_release_candidate(self) -> dict[str, object]:
+        """The live document next to a published release candidate of 1.2."""
+        live = rolling_development_payload()
+        candidate = copy.deepcopy(live["channels"]["devel"])
+        candidate.update({"name": "rc", "default": False,
+                          "description": "FreeSense 1.2 Release Candidate"})
+        live["channels"]["rc"] = candidate
+        return live
+
+    def test_a_release_candidate_follows_its_own_channel(self) -> None:
+        live = self.with_release_candidate()
+        for name, installed, options, expected in (
+            ("candidate", "1.2.0-RC1", {}, "rc"),
+            ("candidate-choice", "1.2.0-RC1",
+             {"extra_env": {"FREESENSE_SELECTED_CHANNEL": "devel"}}, "devel"),
+            ("development", "1.2.0-DEVELOPMENT", {}, "devel"),
+            ("development-choice", "1.2.0-DEVELOPMENT",
+             {"extra_env": {"FREESENSE_SELECTED_CHANNEL": "rc"}}, "rc"),
+            ("stable", "1.1.12-RELEASE", {}, "stable"),
+            ("stable-choice", "1.1.12-RELEASE",
+             {"extra_env": {"FREESENSE_SELECTED_CHANNEL": "rc"}}, "rc"),
+        ):
+            with self.subTest(name=name):
+                result, repos, _, _, _ = self.run_repoc(
+                    f"home-rc-{name}", live, installed_version=installed, **options)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assert_selected_channel(repos, expected)
+
+    def test_a_candidate_without_its_channel_follows_devel(self) -> None:
+        result, repos, _, _, _ = self.run_repoc(
+            "home-rc-absent", rolling_development_payload(), installed_version="1.2.0-RC1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_selected_channel(repos, "devel")
+
     def test_without_an_eligible_own_channel_the_default_applies(self) -> None:
         # A candidate-test device newer than the live Stable 1.1.12.
         live = rolling_development_payload()

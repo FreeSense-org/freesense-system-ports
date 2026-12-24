@@ -65,7 +65,14 @@ fi
 # /etc/version carries the image lifecycle suffix (for example,
 # 1.0.0-RELEASE or 1.1.0-DEVELOPMENT). Channel versions are canonical
 # semantic versions, so compare the numeric portion only.
-INSTALLED_VERSION="${INSTALLED_VERSION%%-*}"
+# A release candidate (1.2.0-RC1) follows the release candidate channel unless
+# another one is chosen.
+case "${INSTALLED_VERSION}" in
+*-RC[0-9]*) INSTALLED_CANDIDATE=yes ;;
+*) INSTALLED_CANDIDATE=no ;;
+esac
+# The full version stays untouched: the lock below runs this script again.
+INSTALLED_NUMBER="${INSTALLED_VERSION%%-*}"
 
 usage() {
 	cat <<EOF
@@ -213,7 +220,7 @@ function installed_train($installed) {
     [$major, $minor, $_patch] = version_parts($installed);
     return $major . "." . $minor;
 }
-function validate_document($filename, $installed, $machine_arch, $package_arch, $expected_abi, $expected_altabi) {
+function validate_document($filename, $installed, $machine_arch, $package_arch, $expected_abi, $expected_altabi, $candidate) {
     $raw = @file_get_contents($filename);
     if ($raw === false || $raw === "") invalid_payload(20);
     $doc = json_decode($raw, true);
@@ -312,7 +319,8 @@ function validate_document($filename, $installed, $machine_arch, $package_arch, 
     }
     if ($defaults !== 1) invalid_payload(27);
     /* The home channel follows the installed release line: an eligible
-       channel of the installed train, never Testing. A complete one is
+       channel of the installed train, never Testing, and the release
+       candidate channel only on a release candidate. A complete one is
        preferred, then the manifest default. A pending home channel is still
        the home channel, so the trusted fallback is used instead of a channel
        of another line. */
@@ -320,8 +328,9 @@ function validate_document($filename, $installed, $machine_arch, $package_arch, 
     $home_rank = -1;
     foreach ($trains as $key => $train) {
         if ($key === "testing" || !$eligible[$key] ||
+            ($key === "rc" && $candidate !== "yes") ||
             $train !== installed_train($installed)) continue;
-        $rank = ($complete[$key] ? 2 : 0) + ($key === $default_name ? 1 : 0);
+        $rank = ($key === "rc" ? 4 : 0) + ($complete[$key] ? 2 : 0) + ($key === $default_name ? 1 : 0);
         if ($rank > $home_rank) {
             $home = $key;
             $home_rank = $rank;
@@ -360,7 +369,7 @@ function reject_generation_rollback($new_channel, $old_channel, $new_schema) {
                 ($old_channel["system"]["osversion"] ?? null)
     )) invalid_payload(35);
 }
-[$candidate, $rows, $complete, $eligible, $default_name, $trains, $home] = validate_document($argv[1], $argv[5], $argv[6], $argv[7], $argv[8], $argv[9]);
+[$candidate, $rows, $complete, $eligible, $default_name, $trains, $home] = validate_document($argv[1], $argv[5], $argv[6], $argv[7], $argv[8], $argv[9], $argv[11]);
 /* A marker cannot tell a choice from a default an earlier run wrote. A real
    choice of another line is in the configuration, so a marker naming another
    train is not a choice while the device has a channel of its own line.
@@ -373,7 +382,7 @@ $unchosen = $home !== "" ? $home : $default_name;
 if ($selected === "" || ($eligible[$selected] ?? true) === false) $selected = $unchosen;
 if (!isset($complete[$selected]) || !$complete[$selected] || !($eligible[$selected] ?? false)) invalid_payload(50);
 if ($argv[3] !== "" && file_exists($argv[3])) {
-    [$baseline, $_, $baseline_complete, $_baseline_eligible, $_default, $_trains, $_home] = validate_document($argv[3], $argv[5], $argv[6], $argv[7], $argv[8], $argv[9]);
+    [$baseline, $_, $baseline_complete, $_baseline_eligible, $_default, $_trains, $_home] = validate_document($argv[3], $argv[5], $argv[6], $argv[7], $argv[8], $argv[9], $argv[11]);
     if (in_array($candidate["schema_version"], ["freesense.channels/v3", "freesense.channels/v4"], true) &&
         in_array($baseline["schema_version"], ["freesense.channels/v3", "freesense.channels/v4"], true)) {
         foreach ($candidate["channels"] as $name => $channel) {
@@ -396,7 +405,7 @@ foreach ($rows as $key => $fields) {
 }
 $encoded = implode("\n", $lines) . "\n";
 if (@file_put_contents($argv[2], $encoded) !== strlen($encoded)) invalid_payload(40);
-' "${1}" "${2}" "${3:-}" "${4:-}" "${INSTALLED_VERSION}" "${MACHINE_ARCH}" "${PACKAGE_ARCH}" "${EXPECTED_ABI}" "${EXPECTED_ALTABI}" "${SELECTED_SOURCE}"
+' "${1}" "${2}" "${3:-}" "${4:-}" "${INSTALLED_NUMBER}" "${MACHINE_ARCH}" "${PACKAGE_ARCH}" "${EXPECTED_ABI}" "${EXPECTED_ALTABI}" "${SELECTED_SOURCE}" "${INSTALLED_CANDIDATE}"
 }
 
 persist_payload() {
