@@ -42,15 +42,7 @@ phpsession_end();
 $saveclass = 'success';
 
 function createOptions($dropdown) {
-	echo 'var newOptions = {' . "\n";
-	$terms = count($dropdown);
-	foreach ($dropdown as $key => $val) {
-		$terms--;
-		$str = '"' . $key . '" : "' . $val . '"';
-		if ($terms) {  $str .= ",\n"; }
-		echo "\t\t\t\t\t" . $str;
-	}
-	echo "\n\t\t\t\t" . '};' . "\n";
+	echo 'var newOptions = ' . json_encode((object)$dropdown, JSON_HEX_TAG | JSON_HEX_AMP) . ";\n";
 }
 
 //grab rrd filenames
@@ -275,7 +267,7 @@ foreach ($databases as $db) {
 						continue;
 					}
 					if ($setting['vpnid'] === substr($db_arr[0],5)) {
-						$friendly = "OpenVPN Server: " . htmlspecialchars($setting['description']);
+						$friendly = "OpenVPN Server: " . $setting['description'];
 					}
 				}
 				if (empty($friendly)) {
@@ -301,7 +293,7 @@ foreach ($databases as $db) {
 						continue;
 					}
 					if ($setting['vpnid'] === substr($db_arr[0],5)) {
-						$friendly = "OpenVPN Server: " . htmlspecialchars($setting['description']);
+						$friendly = "OpenVPN Server: " . $setting['description'];
 					}
 				}
 				if (empty($friendly)) {
@@ -359,7 +351,7 @@ foreach ($databases as $db) {
 						continue;
 					}
 					if ($setting['vpnid'] === substr($db_arr[0],5)) {
-						$friendly = "OpenVPN Server: " . htmlspecialchars($setting['description']);
+						$friendly = "OpenVPN Server: " . $setting['description'];
 					}
 				}
 				if (empty($friendly)) {
@@ -379,10 +371,10 @@ foreach ($databases as $db) {
 $monitoring_settings_form_hidden = !config_path_enabled('system/webgui', 'statusmonitoringsettingspanel');
 
 if ($monitoring_settings_form_hidden) {
-	$panel_state = 'out';
+	$panel_state = '';
 	$panel_body_state = 'show';
 } else {
-	$panel_state = 'in';
+	$panel_state = 'show';
 	$panel_body_state = 'show';
 }
 
@@ -390,6 +382,8 @@ $status_monitoring = true;
 
 $pgtitle = array(gettext("Status"), gettext("Monitoring"));
 
+$fs_page_css = ['/vendor/uplot/uPlot.min.css', '/css/_freesense-dashboard.css'];
+$fs_page_scripts = ['/js/fs-core.js', '/vendor/uplot/uPlot.iife.min.js', '/js/fs-chart.js'];
 include("head.inc");
 
 if (!empty($savemsg)) {
@@ -420,11 +414,23 @@ display_top_tabs($tab_array);
 
 ?>
 
-<script src="/vendor/d3/d3.min.js?v=<?=filemtime('/usr/local/www/vendor/d3/d3.min.js')?>"></script>
-<script src="/vendor/nvd3/nv.d3.min.js?v=<?=filemtime('/usr/local/www/vendor/nvd3/nv.d3.min.js')?>"></script>
-<script src="/vendor/visibility/visibility-2.0.2.js?v=<?=filemtime('/usr/local/www/vendor/visibility/visibility-2.0.2.js')?>"></script>
-
-<link href="/vendor/nvd3/nv.d3.min.css" media="screen, projection" rel="stylesheet" type="text/css">
+<style>
+.fs-mon-titles { display: flex; flex-wrap: wrap; gap: 0 var(--fs-sp-4); font-size: var(--fs-fs-sm); }
+.fs-mon-legend { display: flex; flex-wrap: wrap; gap: 0 var(--fs-sp-3); margin: var(--fs-sp-2) 0; }
+.fs-mon-legend button { border: 0; background: none; color: var(--fs-text); padding: 4px 2px; cursor: pointer; }
+.fs-mon-legend button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.fs-mon-swatch, .fs-legend .fs-mon-swatch { width: 14px; height: 0; border-top: 3px solid; border-radius: 0; display: inline-block; vertical-align: middle; }
+.fs-mon-plot { height: 380px; }
+.fs-mon-tip td { padding: 0 0 0 8px; white-space: nowrap; }
+.fs-mon-tip td:first-child { padding-left: 0; }
+.fs-mon-tip td:last-child { text-align: right; font-family: var(--fs-font-mono); font-weight: 600; }
+.fs-mon-meta { display: flex; flex-wrap: wrap; gap: 0 var(--fs-sp-4); margin-top: var(--fs-sp-2); color: var(--fs-text-muted); font-size: var(--fs-fs-xs); }
+#summary td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 575px) {
+	.fs-mon-plot { height: 280px; }
+	.fs-mon-tip td { white-space: normal; }
+}
+</style>
 
 <form class=" collapse <?=$panel_state?> auto-submit" method="post" action="/status_monitoring.php" id="monitoring-settings-form">
 	<div class="card mb-3" id="monitoring-settings-panel">
@@ -658,39 +664,36 @@ display_top_tabs($tab_array);
 	<input type="hidden" id="view-title" name="view-title" value="<?=htmlspecialchars($view_title)?>">
 </form>
 
-<div class="card mb-3">
-	<div class="card-header">
-		<h2 class="h5 mb-0">Interactive Graph</h2>
-	</div>
-	<div class="card-body">
-		<div class="alert alert-info" id="loading-msg">Loading Graph...</div>
-		<div id="chart-error" class="alert alert-danger" style="display: none;"></div>
-		<div id="monitoring-chart" class="d3-chart">
-			<svg id="monitoring-svg"></svg>
+<div class="panel panel-default">
+	<div class="panel-heading"><h2 class="panel-title">Interactive Graph</h2></div>
+	<div class="panel-body p-3">
+		<div class="alert alert-info" id="loading-msg" role="status">Loading Graph...</div>
+		<div id="chart-error" class="alert alert-danger" role="alert" style="display: none;"></div>
+		<div id="monitoring-chart" style="display: none;">
+			<div class="fs-mon-titles" id="graph-titles"></div>
+			<div class="fs-mon-legend" id="graph-legend" role="group" aria-label="Data series"></div>
+			<div class="fs-chart fs-mon-plot" id="graph-plot" role="img"></div>
+			<div class="fs-mon-meta" id="graph-meta"></div>
 		</div>
 	</div>
 </div>
 
-<div class="card mb-3">
-	<div class="card-header">
-		<h2 class="h5 mb-0">Data Summary</h2>
-	</div>
-	<div class="card-body">
-		<div class="table-responsive">
-			<table id="summary" class="table table-striped table-hover">
-				<thead>
-					<tr>
-						<th></th>
-						<th>Minimum</th>
-						<th>Average</th>
-						<th>Maximum</th>
-						<th>Last</th>
-						<th>95th Percentile</th>
-					</tr>
-				</thead>
-				<tbody></tbody>
-			</table>
-		</div>
+<div class="panel panel-default">
+	<div class="panel-heading"><h2 class="panel-title">Data Summary</h2></div>
+	<div class="panel-body table-responsive">
+		<table id="summary" class="table table-hover">
+			<thead>
+				<tr>
+					<th></th>
+					<th>Minimum</th>
+					<th>Average</th>
+					<th>Maximum</th>
+					<th>Last</th>
+					<th>95th Percentile</th>
+				</tr>
+			</thead>
+			<tbody></tbody>
+		</table>
 	</div>
 </div>
 
@@ -728,37 +731,6 @@ events.push(function() {
 		"cellular" : "Signal"
 	};
 
-	//lookup axis formating based on graph name
-	var formatLookup = {
-		"states": ".2s",
-		"throughput": ".2s",
-		"cpu": ".2s",
-		"processor": ".2f",
-		"memory": ".2f",
-		"mbuf": ".2s",
-		"sensors": ".2s",
-		"packets": ".2s",
-		"vpnusers": ".2f",
-		"quality": ".2f",
-		"traffic": ".2s",
-		"queue" : ".2s",
-		"queuedrops" : ".2s",
-		"wireless" : ".2s",
-		"cellular" : ".2s"
-	};
-
-	//lookup timeformats based on resolution
-	var timeLookup = {
-		"86400": "%Y-%m-%d",
-		"43200": "%Y-%m-%d",
-		"3600": "%m/%d %H:%M",
-		"1800": "%m/%d %H:%M",
-		"300": "%H:%M:%S",
-		"150": "%H:%M:%S",
-		"60": "%H:%M:%S",
-		"30": "%H:%M:%S"
-	};
-
 	//lookup human readable time based on number of seconds
 	var stepLookup = {
 		"60": "1 Minute",
@@ -767,11 +739,32 @@ events.push(function() {
 		"86400": "1 Day"
 	};
 
-	//UTC offset and client/server timezone handing
-	var ServerUTCOffset = <?php echo date('Z') / 3600; ?>;
-	var ClientUTC = new Date();
-	var ClientUTCOffset = ClientUTC.getTimezoneOffset() / 60;
-	var tzOffset = (ClientUTCOffset + ServerUTCOffset) * 3600000;
+	/*
+	 * Every time on the page is the firewall's own local time, whatever the
+	 * browser's time zone is. wallClock() returns a Date whose UTC fields are
+	 * the firewall's date and time at that moment, daylight saving included.
+	 */
+	var serverOffset = <?=(int)date('Z')?>;
+	var serverZone = null;
+	try {
+		serverZone = new Intl.DateTimeFormat('en-US', {timeZone: <?=json_encode(date_default_timezone_get())?>, hourCycle: 'h23',
+		    year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'});
+	} catch (e) {
+		//the browser does not know this zone: use the current UTC offset for all times
+	}
+
+	function wallClock(epoch) {
+		if (!serverZone) {
+			return new Date((epoch + serverOffset) * 1000);
+		}
+		var p = {};
+		serverZone.formatToParts(new Date(epoch * 1000)).forEach(function(part) { p[part.type] = parseInt(part.value, 10); });
+		return new Date(Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second));
+	}
+
+	function zoneOffset(epoch) {
+		return Math.round(wallClock(epoch).getTime() / 1000 - epoch);
+	}
 
 	$("[data-bs-toggle=tooltip]").tooltip({
 		placement: $(this).data("placement") || 'top'
@@ -843,7 +836,7 @@ events.push(function() {
 		}
 
 		$.each(newOptions, function(value,key) {
-			$("#graph-" + categoryId[1]).append('<option value="' + value + '">' + key + '</option>');
+			$("#graph-" + categoryId[1]).append($('<option>').val(value).text(key));
 		});
 
 	});
@@ -928,7 +921,10 @@ events.push(function() {
 			return false;
 		}
 
-		return (Date.UTC(parts[3], parts[1]-1, parts[2], parts[4]) / 1000) - (ServerUTCOffset*3600);
+		var wall = Date.UTC(parts[3], parts[1]-1, parts[2], parts[4]) / 1000;
+
+		//the offset at that time, not today's
+		return wall - zoneOffset(wall - zoneOffset(wall));
 	}
 
 	function createSlug(string) {
@@ -950,8 +946,6 @@ events.push(function() {
 
 	//TODO work in more validation
 	function getOptions() {
-		var error = "There was an error getting the options.";
-
 		var graphLeft = $( "#graph-left" ).val();
 		var graphRight = $( "#graph-right" ).val();
 		var startDate = $( "#start-date" ).val();
@@ -973,15 +967,16 @@ events.push(function() {
 			end = convertToEpoch(endDate + ":" + endTime);
 
 			if(!start || !end) {
-				error = "Invalid Date/Time in Custom Period."
-				$("#monitoring-chart").hide();
-				$("#chart-error").show().text('Error: ' + error);
-				console.warn(error);
+				show_error("Invalid Date/Time in Custom Period.");
 				return false;
 			}
 		}
 
-		var graphOptions = 'left=' + graphLeft + '&right=' + graphRight + '&start=' + start + '&end=' + end + '&resolution=' + resolution + '&timePeriod=' + timePeriod + '&graphtype=' + graphtype + '&invert=' + invert + '&refreshInterval=' + refreshInterval;
+		//a disabled graph list has no value: "null" tells the server that this axis is not used
+		var graphOptions = $.map({left: String(graphLeft), right: String(graphRight), start: start, end: end, resolution: resolution,
+		    timePeriod: timePeriod, graphtype: graphtype, invert: invert, refreshInterval: refreshInterval}, function(value, name) {
+			return name + '=' + encodeURIComponent(value);
+		}).join('&');
 
 		return graphOptions;
 	}
@@ -1139,7 +1134,7 @@ events.push(function() {
 
 			view_title=prompt("Enter a unique title for your view:");
 			if(view_title == null){
-				break;
+				return;
 			}
 	        var title_slug = createSlug(view_title);
 
@@ -1169,10 +1164,7 @@ events.push(function() {
 	});
 
 	$( ".update-graph" ).click(function() {
-		$("#monitoring-chart").hide();
-		$("#loading-msg").show();
-		$("#chart-error").hide();
-		draw_graph(getOptions());
+		draw_graph();
 	});
 
 	$( "#settings" ).click(function() {
@@ -1184,397 +1176,617 @@ events.push(function() {
 		$("#ResetRRD").toggle();
 	});
 
-	$( "#export-graph" ).click(function() {
-
-		var csv = ","; //skip first csv column in header row
-		var csvArray = [];
-
-		d3.json("rrd_fetch_json.php")
-			.header("Content-Type", "application/x-www-form-urlencoded")
-			.post(getOptions(), function(error, json) {
-
-				if (error) {
-					$("#monitoring-chart").hide();
-					$("#chart-error").show().text('Error: ' + error);
-					return console.warn(error);
-				}
-
-				if (json.error) {
-					$("#monitoring-chart").hide();
-					$("#chart-error").show().text('Error: ' + json.error);
-					return console.warn(json.error);
-				}
-
-				var index = 0;
-
-				json.forEach(function(event) {
-
-					//create header row
-					csv += event.key + ",";
-
-					var count = 0;
-
-					event.values.forEach(function(event) {
-
-						if(index > 0) {
-							csvArray[count] = csvArray[count] + "," + event[1];
-						} else {
-							csvArray[count] = event[0] + "," + event[1];
-						}
-
-						count++;
-
-					});
-
-					index++;
-
-				});
-
-				//end header row
-				csv += "\n";
-
-				//fill with values
-				csvArray.forEach(function(event) {
-					csv += event + "\n";
-				});
-
-				window.open("data:text/csv;charset=utf-8," + escape(csv));
-
-			});
-
-	});
-
 	/***
 	**
-	** NVD3 graphing
-	** Website: http://nvd3.org/
-	** Source: https://github.com/novus/nvd3
-	** Documentation: https://nvd3-community.github.io/nvd3/examples/documentation.html
+	** Graph data
 	**
 	***/
 
-	function draw_graph(options) {
-
-		if(!options) {
-			$("#loading-msg").hide();
-			return false;
-		}
-
-		d3.json("rrd_fetch_json.php")
-			.header("Content-Type", "application/x-www-form-urlencoded")
-			.post(options, function(error, json) {
-
-			$("#monitoring-chart").show();
-			$("#loading-msg").hide();
-
-			d3.select("#monitoring-svg").remove(); //delete previous svg so it can be drawn from scratch
-			d3.select("div[id^=nvtooltip-]").remove(); //delete previous tooltip in case it gets hung
-			d3.select('#monitoring-chart').append('svg').attr('id', 'monitoring-svg'); //re-add blank svg so it and be drawn on
-
-			if (error) {
-				if(String(error).startsWith("SyntaxError")) {
-					error = "JSON not returned. Check to make sure you have an active session";
-				}
-
-				$("#monitoring-chart").hide();
-				$("#chart-error").show().text('Error: ' + error);
-				return console.warn(error);
-			}
-
-			if (json.error) {
-				$("#monitoring-chart").hide();
-				$("#chart-error").show().text('Error: ' + json.error);
-				return console.warn(json.error);
-			}
-
-			var data = json;
-
-			data.map(function(series) {
-
-				series.values = series.values.map(function(d) {
-					if (series.invert) {
-						return { x: (d[0] + tzOffset), y: 0 - d[1] }
-					} else {
-						return { x: (d[0] + tzOffset), y: d[1] }
-					}
-				});
-
-				return series;
-
-			});
-
-			nv.addGraph(function() {
-
-				chart = nv.models.multiChart()
-					.color(d3.scale.category20().range())
-					.useInteractiveGuideline(true)
-					.margin({top: 160, right:100, left:100, bottom: 80});
-
-				var timeFormat = timeLookup[data[0].step];
-
-				chart.xAxis.tickFormat(function(d) {
-					return d3.time.format(timeFormat)(new Date(d));
-				}).tickPadding(15);
-
-				//TODO add option to match axis scales?
-
-				//y axis description by rrd database
-				var gleft = $( "#graph-left" ).val();
-				if (gleft) {
-					var gLeftSplit = gleft.split("-");
-					var leftLabel = rrdLookup[gLeftSplit[1]];
-					var leftAxisFormat = formatLookup[gLeftSplit[1]];
-				}
-
-				if(!leftAxisFormat) {
-					leftAxisFormat = ".2s";
-				}
-
-				chart.yAxis1.tickFormat(function(d) {
-					return d3.format(leftAxisFormat)(d)
-				}).axisLabel(leftLabel).tickPadding(5).showMaxMin(false);
-
-				//add left title
-				var leftTitle = $("#category-left option:selected").text() + " -- " + $("#graph-left option:selected").text();
-
-				d3.select('#monitoring-chart svg')
-					.append("text")
-					.attr("x", 150)
-					.attr("y", 11)
-					.attr("id", "left-title")
-					.text("Left Axis: " + leftTitle);
-
-				//y axis description by rrd database
-				var gright = $( "#graph-right" ).val();
-				if (gright) {
-					var gRightSplit = gright.split("-");
-					var rightLabel = rrdLookup[gRightSplit[1]];
-					var rightAxisFormat = formatLookup[gRightSplit[1]];
-				}
-
-				if(!rightAxisFormat) {
-					rightAxisFormat = ".2s";
-				}
-
-				chart.yAxis2.tickFormat(function(d) {
-					return d3.format(rightAxisFormat)(d)
-				}).axisLabel(rightLabel).tickPadding(5).showMaxMin(false);
-
-				//add right title
-				var rightTitle = $("#category-right option:selected").text() + " -- " + $("#graph-right option:selected").text();
-				d3.select('#monitoring-chart svg')
-					.append("text")
-					.attr("x", 150)
-					.attr("y", 28)
-					.attr("id", "right-title")
-					.text("Right Axis: " + rightTitle);
-
-				//add system name
-				var systemName = '<?=htmlspecialchars(config_get_path('system/hostname') . "." . config_get_path('system/domain')); ?>';
-				d3.select('#monitoring-chart svg')
-					.append("text")
-					.attr("x", 100)
-					.attr("y", 400)
-					.attr("id", "system-name")
-					.text(systemName);
-
-				//add time period
-				var timePeriod = $("#time-period option:selected").text();
-				d3.select('#monitoring-chart svg')
-					.append("text")
-					.attr("x", 400)
-					.attr("y", 400)
-					.attr("id", "time-period")
-					.text("Time Period: " + timePeriod);
-
-				//add resolution
-				var Resolution = $("#resolution option:selected").text();
-				d3.select('#monitoring-chart svg')
-					.append("text")
-					.attr("x", 570)
-					.attr("y", 400)
-					.attr("id", "resolution")
-					.text("Resolution: " + stepLookup[data[0].step]);
-
-				//add last updated date
-				var currentDate = d3.time.format('%a %b %d %H:%M:%S %Y')(new Date(data[0].last_updated));
-				d3.select('#monitoring-chart svg')
-					.append("text")
-					.attr("x", 755)
-					.attr("y", 400)
-					.attr("id", "current-date")
-					.text(currentDate);
-
-				//custom tooltip contents
-				chart.interactiveLayer.tooltip.contentGenerator(function(data) {
-
-					var totals = false;
-					var inboundTotal = [];
-					var content = '<h3>' + d3.time.format('%Y-%m-%d %H:%M:%S')(new Date(data.value)) + '</h3><table><tbody>';
-
-					for ( var v = 0; v < data.series.length; v++ ){
-
-						if (data.series[v].key.includes('right axis')) {
-							var tempKey = data.series[v].key.slice(0, -13);
-						} else {
-							var tempKey = data.series[v].key;
-						}
-
-						if ( tempKey.includes('inpass') || tempKey.includes('outpass') ) {
-							totals = true;
-							inboundTotal[tempKey] = v;
-						}
-
-						if ( ($("#invert").val() === "true") && (tempKey.includes('outpass') || tempKey.includes('packet loss')) ) {
-							var trueValue = 0 - data.series[v].value;
-						} else {
-							var trueValue = data.series[v].value;
-						}
-
-						//format number as decimal or SI depending on attributes
-						if(localStorage.getItem(data.series[v].key+'-format') === "f") {
-
-							//change decimal places to round to if a really small number
-							if(trueValue < .01 && trueValue > 0) {
-								var adjustedTrueValue = d3.format('.6f')(trueValue) + ' '; //TODO dynamically calculate number of zeros after decimal and base off that
-							} else {
-								var adjustedTrueValue = d3.format('.2f')(trueValue) + ' ';
-							}
-
-						} else {
-
-							var formatted_value = d3.formatPrefix(trueValue);
-							adjustedTrueValue = formatted_value.scale(trueValue).toFixed(2) + ' ' + formatted_value.symbol;
-
-						}
-
-						content += '<tr><td class="legend-color-guide"><div style="background-color: ' + data.series[v].color + '"></div></td><td>' + data.series[v].key + '</td><td class="value"><strong>' + adjustedTrueValue + localStorage.getItem(data.series[v].key+'-unit') + '</strong></td></tr>';
-
-					}
-
-					content += '</tbody></table>';
-
-					return content;
-
-				});
-
-				d3.select('#monitoring-chart svg')
-				   .datum(data)
-				   .transition()
-				   .duration(500)
-				   .call(chart);
-
-				nv.utils.windowResize(function(){
-					chart.update();
-				});
-
-				calculate_summary(data);
-
-				return chart;
-
-			});
-		});
-
-	}
-
-	function calculate_summary(data) {
-
-		$('#summary tbody').empty();
-
-		//clear localStorage between graph changes
-		localStorage.clear();
-
-		data.forEach (function(d, i) {
-			var summary = [];
-			var units = "";
-
-			if (d.unit_acronym) {
-				units = '<acronym data-bs-toggle="tooltip" title="' + d.unit_desc + '">' + d.unit_acronym + '</acronym>';
-			}
-
-			for ( var v = 0; v < d.values.length; v++ ){
-
-				if (d.invert) {
-					//flip back to positive
-					summary.push(0 - d.values[v].y);
-				} else {
-					summary.push(d.values[v].y);
-				}
-
-			}
-
-			var avg = d.avg;
-			var min = d.min;
-			var max = d.max;
-			var last = summary[summary.length-1];
-
-			if(d.format === "s") {
-				var formatted_avg = d3.formatPrefix(avg);
-				var formatted_min = d3.formatPrefix(min);
-				var formatted_max = d3.formatPrefix(max);
-				var formatted_last = d3.formatPrefix(last);
-
-				var avg_value = formatted_avg.scale(avg).toFixed(2) + ' ' + formatted_avg.symbol + units;
-				var min_value = formatted_min.scale(min).toFixed(2) + ' ' + formatted_min.symbol + units;
-				var max_value = formatted_max.scale(max).toFixed(2) + ' ' + formatted_max.symbol + units;
-				var last_value = formatted_last.scale(last).toFixed(2) + ' ' + formatted_last.symbol + units;
-			} else {
-				var avg_value = d3.format(".2f")(avg) + ' ' + units;
-				var min_value = d3.format(".2f")(min) + ' ' + units;
-				var max_value = d3.format(".2f")(max) + ' ' + units;
-				var last_value = d3.format(".2f")(last) + ' ' + units;
-			}
-
-			if (d.ninetyfifth) {
-				var ninetyFifth = d3.quantile(summary.sort(function(a,b) { return a - b; }), .95);
-				var formatted_95th = d3.formatPrefix(ninetyFifth);
-
-				var ninetyfifthVal = formatted_95th.scale(ninetyFifth).toFixed(2) + ' ' + formatted_95th.symbol + units;
-			} else {
-				var ninetyfifthVal = "";
-			}
-
-			$('#summary tbody').append('<tr><th>' + d.key + '</th><td>' + min_value + '</td><td>' + avg_value + '</td><td>' + max_value + '</td><td>' + last_value + '</td><td>' + ninetyfifthVal + '</td></tr>');
-
-			//store each lines units and format in local storage so it can be accessed in the tooltip
-			localStorage.setItem(d.key+'-unit', d.unit_acronym);
-			localStorage.setItem(d.key+'-format', d.format);
-
-		});
-
-		$('acronym').tooltip();
-	}
-
-	var chart;
-
-	<?php
-	if ($pconfig['enable']) {
-		echo 'var rrdEnabled = true;';
-	} else {
-		echo 'var rrdEnabled = false;';
-	}
-	?>
-
-	if(!rrdEnabled) {
-
+	function show_error(message) {
 		$("#loading-msg").hide();
-		$("#monitoring-chart").hide();
-		$("#chart-error").show().html('<strong>Error</strong>: RRD graphs are not enabled. Enable in the Settings above.');
+		$("#chart-error").show().text('Error: ' + message);
+	}
 
-	} else {
+	//Post the options and hand over the list of data series, or say what went wrong.
+	function fetch_graph(options, done, failed) {
+		var request = $.ajax({url: "/rrd_fetch_json.php", type: "post", data: options, dataType: "text"});
 
-		draw_graph(getOptions());
+		request.then(function(text) {
+			var json;
 
-		var refresh_interval = $( "#refresh-interval" ).val();
+			if (fsSessionEnded(text)) {
+				stop_refresh();
+				$("#loading-msg").hide();
+				return;
+			}
 
-		if(refresh_interval > 0) {
+			try {
+				json = JSON.parse(text);
+			} catch (e) {
+				return failed("The firewall did not return graph data.");
+			}
 
-			var refresh_id = Visibility.every(refresh_interval, function () {
-			    draw_graph(getOptions());
+			if (json && json.error) {
+				return failed(json.error);
+			}
+
+			if (!Array.isArray(json) || !json.length) {
+				return failed("There is no graph to show. Select a graph for the left or the right axis.");
+			}
+
+			done(json);
+		}, function(xhr, status) {
+			if (status !== "abort") {
+				failed(xhr.status ? "The graph data could not be loaded (HTTP " + xhr.status + ")." : "The firewall did not answer.");
+			}
+		});
+
+		return request;
+	}
+
+	/*
+	 * One time column for all series, and every series lined up with it. The
+	 * axes can have different steps: undefined means that the series has no
+	 * sample at that time, null that the sample has no value (a gap).
+	 */
+	function align_series(json) {
+		var index = {};
+		var times = [];
+
+		json.forEach(function(d) {
+			d.values.forEach(function(point) { index[point[0]] = 0; });
+		});
+		times = Object.keys(index).map(Number).sort(function(a, b) { return a - b; });
+		times.forEach(function(time, i) { index[time] = i; });
+
+		var series = json.map(function(d, i) {
+			var values = new Array(times.length);
+			d.values.forEach(function(point) {
+				values[index[point[0]]] = (typeof point[1] === "number") ? point[1] : null;
 			});
 
+			var right = (Number(d.yAxis) === 2);
+
+			return {
+				id: (right ? "right:" : "left:") + d.key,
+				label: d.key + (right ? " (right axis)" : ""),
+				right: right,
+				invert: !!d.invert,
+				//a total is the sum of other series, so it is never stacked on them
+				total: / total$/.test(d.key),
+				si: (d.format === "s"),
+				unit: d.unit_acronym || "",
+				unitName: d.unit_desc || "",
+				min: d.min, avg: d.avg, max: d.max,
+				ninetyfifth: !!d.ninetyfifth,
+				values: values,
+				//eight colours, then the same ones again as dashed and dotted lines
+				color: "--fs-series-" + (i % 8 + 1),
+				dash: [null, [7, 4], [2, 3]][Math.floor(i / 8) % 3]
+			};
+		});
+
+		return {times: times.map(function(time) { return time / 1000; }), series: series};
+	}
+
+	/***
+	**
+	** Numbers and times
+	**
+	***/
+
+	var prefixes = {"-12": "p", "-9": "n", "-6": "µ", "-3": "m", "0": "", "3": "k", "6": "M", "9": "G", "12": "T", "15": "P"};
+
+	//1234567 -> [1.234567, "M"]
+	function si_split(value) {
+		var exponent = value ? Math.floor(Math.log10(Math.abs(value)) / 3 + 1e-9) * 3 : 0;
+		exponent = Math.max(-12, Math.min(15, exponent));
+		return [value / Math.pow(10, exponent), prefixes[exponent]];
+	}
+
+	function format_value(series, value) {
+		if (typeof value !== "number") {
+			return "\u2014";
+		}
+		if (series.si) {
+			var parts = si_split(value);
+			return parts[0].toFixed(2) + " " + parts[1];
+		}
+		//really small numbers need more decimals
+		return value.toFixed((value !== 0 && Math.abs(value) < .01) ? 6 : 2) + " ";
+	}
+
+	function pad(number) {
+		return String(number).padStart(2, "0");
+	}
+
+	function format_date(wall) {
+		return wall.getUTCFullYear() + "-" + pad(wall.getUTCMonth() + 1) + "-" + pad(wall.getUTCDate());
+	}
+
+	function format_time(epoch) {
+		var wall = wallClock(epoch);
+		return format_date(wall) + " " + pad(wall.getUTCHours()) + ":" + pad(wall.getUTCMinutes()) + ":" + pad(wall.getUTCSeconds());
+	}
+
+	/***
+	**
+	** The graph (uPlot, https://github.com/leeoniya/uPlot)
+	**
+	***/
+
+	var plotArea = document.getElementById("graph-plot");
+	var graph = null;		//what is on screen: the request, the aligned data and the chart type
+	var plot = null;		//its uPlot
+	var hiddenSeries = {};	//series switched off in the legend, by id
+
+	function visible(series) {
+		return !hiddenSeries[series.id];
+	}
+
+	/*
+	 * What is drawn for each series: its values, below zero when inverted.
+	 * In an area graph the visible series of an axis are stacked, upwards and
+	 * downwards from zero; "from" is where the area of a series starts.
+	 */
+	function plot_values() {
+		var stacks = {};
+
+		return graph.series.map(function(series) {
+			var stacked = (graph.type === "area") && !series.total && visible(series);
+			var from = [];
+			var to = series.values.map(function(value, i) {
+				if (typeof value !== "number") {
+					return value;
+				}
+				value = series.invert ? -value : value;
+				if (!stacked) {
+					return value;
+				}
+				var key = (series.right ? "r" : "l") + (value < 0 ? "-" : "+") + i;
+				from[i] = stacks[key] || 0;
+				stacks[key] = from[i] + value;
+				return stacks[key];
+			});
+			return {from: from, to: to};
+		});
+	}
+
+	function area_path(from) {
+		var line = uPlot.paths.linear();
+
+		return function(u, s, first, last) {
+			var paths = line(u, s, first, last);
+			if (!paths) {
+				return paths;
+			}
+			var scale = u.series[s].scale;
+			var area = new Path2D();
+			var points = [];
+			for (var i = first; i <= last; i++) {
+				if (typeof u.data[s][i] === "number") {
+					points.push(i);
+				}
+			}
+			points.forEach(function(i, n) {
+				area[n ? "lineTo" : "moveTo"](u.valToPos(u.data[0][i], "x", true), u.valToPos(u.data[s][i], scale, true));
+			});
+			points.reverse().forEach(function(i) {
+				area.lineTo(u.valToPos(u.data[0][i], "x", true), u.valToPos(from[i], scale, true));
+			});
+			area.closePath();
+			paths.fill = area;
+			return paths;
+		};
+	}
+
+	//Bars side by side: number "position" of "count" at each time.
+	function bar_path(position, count, step) {
+		return function(u, s, first, last) {
+			var scale = u.series[s].scale;
+			var bars = new Path2D();
+			var group = Math.abs(u.valToPos(u.data[0][0] + step, "x", true) - u.valToPos(u.data[0][0], "x", true)) * .8;
+			var width = group / count;
+			var zero = u.valToPos(0, scale, true);
+			for (var i = first; i <= last; i++) {
+				if (typeof u.data[s][i] === "number") {
+					var top = u.valToPos(u.data[s][i], scale, true);
+					bars.rect(u.valToPos(u.data[0][i], "x", true) - group / 2 + position * width, Math.min(top, zero), Math.max(width, 1), Math.abs(top - zero));
+				}
+			}
+			return {stroke: null, fill: bars, clip: null, band: null, gaps: null, flags: 1};
+		};
+	}
+
+	function y_range(u, min, max) {
+		if (min === null || max === null) {
+			return [0, 1];
+		}
+		if (graph.type !== "line") {
+			min = Math.min(min, 0);
+			max = Math.max(max, 0);
+		}
+		var room = (max - min) * .05 || Math.abs(max) * .1 || 1;
+		//room around the lines, but not past zero
+		return [(min >= 0) ? Math.max(0, min - room) : min - room, (max <= 0) ? Math.min(0, max + room) : max + room];
+	}
+
+	function y_axis(right, text, grid, font, narrow) {
+		var mine = graph.series.filter(function(series) { return series.right === right; });
+		var shown = mine.filter(visible);
+		//below zero are the inverted series: label them with their real value
+		var mirrored = shown.some(function(series) { return series.invert; }) && !shown.some(function(series) {
+			return !series.invert && series.values.some(function(value) { return value < 0; });
+		});
+
+		return {
+			show: shown.length > 0,
+			scale: right ? "right" : "left", side: right ? 1 : 3,
+			stroke: text, font: font, gap: 6, ticks: {show: false},
+			label: narrow ? null : (rrdLookup[(right ? graph.request.right : graph.request.left).split("-")[1]] || null),
+			labelFont: font, labelSize: 22,
+			//one set of grid lines is enough
+			grid: {show: !right || !graph.series.some(function(series) { return !series.right && visible(series); }), stroke: grid, width: 1},
+			values: function(u, splits, axis, space, step) {
+				return splits.map(function(value) {
+					value = mirrored ? Math.abs(value) : value;
+					if (Math.abs(value) >= 1000) {
+						var parts = si_split(value);
+						return Number(parts[0].toPrecision(4)) + parts[1];
+					}
+					return value.toFixed(Math.min(9, Math.max(0, -Math.floor(Math.log10(step) + 1e-9))));
+				});
+			},
+			size: function(u, values, axis, cycle) {
+				if (cycle > 1) {
+					return u.axes[axis]._size;
+				}
+				u.ctx.save();
+				u.ctx.font = u.axes[axis].font[0];
+				var width = Math.max.apply(null, (values || [""]).map(function(value) { return u.ctx.measureText(value).width; }));
+				u.ctx.restore();
+				return Math.ceil(width / uPlot.pxRatio) + 12;
+			}
+		};
+	}
+
+	function show_tooltip(u) {
+		var tip = $("#graph-tip");
+		var at = u.cursor.idx;
+
+		if (at === null || at === undefined || u.cursor.left < 0) {
+			tip.prop("hidden", true);
+			return;
 		}
 
+		var rows = $("<tbody>");
+		graph.series.filter(visible).forEach(function(series) {
+			//the axes can have different steps: show the sample before when there is none at this time
+			var i = at;
+			while (i > 0 && series.values[i] === undefined) {
+				i--;
+			}
+			rows.append($("<tr>").append($("<td>").append(swatch(series)), $("<td>").text(series.label),
+				$("<td>").text(format_value(series, series.values[i]) + series.unit)));
+		});
+
+		tip.empty().append($('<div class="fs-chart-tip-t">').text(format_time(graph.times[at])), $("<table>").append(rows)).prop("hidden", false);
+
+		//beside the cursor, on the side with more room
+		var x = u.cursor.left + u.over.offsetLeft;
+		var left = (x > plotArea.clientWidth / 2) ? x - tip.outerWidth() - 14 : x + 14;
+		tip.css({top: "4px", left: Math.max(0, Math.min(left, plotArea.clientWidth - tip.outerWidth())) + "px"});
+	}
+
+	function swatch(series) {
+		return $('<i class="fs-mon-swatch" aria-hidden="true">').css({
+			borderColor: "var(" + series.color + ")",
+			borderTopStyle: !series.dash ? "solid" : (series.dash[0] > 2 ? "dashed" : "dotted")
+		});
+	}
+
+	function build_plot() {
+		if (plot) {
+			plot.destroy();
+		}
+		$(plotArea).empty();
+
+		var narrow = plotArea.clientWidth < 576;
+		var font = "11px " + getComputedStyle(document.body).fontFamily;
+		var text = FS.cssVar("--fs-text-muted", plotArea);
+		var grid = FS.cssVar("--fs-border", plotArea);
+		var times = graph.times;
+		var span = times[times.length - 1] - times[0];
+		var shown = graph.series.filter(visible);
+		var drawn = plot_values();
+
+		plot = new uPlot({
+			width: plotArea.clientWidth,
+			height: plotArea.clientHeight,
+			padding: [10, null, 0, null],
+			legend: {show: false},
+			cursor: {y: false, points: {show: graph.type !== "bar", size: 6}, drag: {x: false, y: false}},
+			//uPlot reads the local fields of this Date to find round hours and days
+			tzDate: function(epoch) {
+				var wall = wallClock(epoch);
+				return new Date(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(), wall.getUTCHours(), wall.getUTCMinutes(), wall.getUTCSeconds());
+			},
+			scales: {
+				x: {range: function(u, min, max) {
+					var side = (graph.type === "bar" || min === max) ? graph.step / 2 : 0;
+					return [min - side, max + side];
+				}},
+				left: {range: y_range},
+				right: {range: y_range}
+			},
+			axes: [{
+				stroke: text, font: font, grid: {stroke: grid, width: 1}, ticks: {show: false}, size: 28, space: (span > 86400) ? 90 : 60,
+				//daily samples: days only, no hours in between
+				filter: function(u, splits, axis, space, step) {
+					return splits.map(function(epoch) {
+						return (graph.step >= 86400 && step < 86400 && wallClock(epoch).getUTCHours() !== 0) ? null : epoch;
+					});
+				},
+				values: function(u, splits, axis, space, step) {
+					return splits.map(function(epoch) {
+						if (epoch === null) {
+							return "";
+						}
+						var wall = wallClock(epoch);
+						if (step >= 86400 || graph.step >= 86400) {
+							return (span > 300 * 86400) ? format_date(wall) : pad(wall.getUTCMonth() + 1) + "/" + pad(wall.getUTCDate());
+						}
+						return ((span > 86400) ? pad(wall.getUTCMonth() + 1) + "/" + pad(wall.getUTCDate()) + " " : "") +
+							pad(wall.getUTCHours()) + ":" + pad(wall.getUTCMinutes());
+					});
+				}
+			}, y_axis(false, text, grid, font, narrow), y_axis(true, text, grid, font, narrow)],
+			series: [{}].concat(graph.series.map(function(series, i) {
+				var color = FS.cssVar(series.color, plotArea);
+				var options = {
+					label: series.label, show: visible(series), scale: series.right ? "right" : "left",
+					stroke: color, width: 1.5, dash: series.dash || undefined, points: {show: times.length === 1}
+				};
+				if (graph.type === "bar") {
+					options.width = 0;
+					options.points.show = false;
+					options.fill = FS.chart.alpha(color, series.dash ? .5 : .9);
+					options.paths = bar_path(shown.indexOf(series), shown.length, graph.step);
+				} else if (graph.type === "area" && !series.total) {
+					options.fill = FS.chart.alpha(color, .35);
+					options.paths = area_path(drawn[i].from);
+				}
+				return options;
+			})),
+			hooks: {setCursor: [show_tooltip]}
+		}, [times].concat(drawn.map(function(values) { return values.to; })), plotArea);
+
+		$(plotArea).append($('<div class="fs-chart-tip fs-mon-tip" id="graph-tip" hidden>'));
+	}
+
+	function update_legend() {
+		$("#graph-legend button").each(function(i) {
+			$(this).attr("aria-pressed", visible(graph.series[i]) ? "true" : "false");
+		});
+	}
+
+	//Hiding the last visible series shows them all again.
+	function all_hidden() {
+		return !graph.series.some(visible);
+	}
+
+	function build_legend() {
+		$("#graph-legend").empty().append(graph.series.map(function(series) {
+			return $('<button type="button" class="fs-legend">').append(swatch(series), document.createTextNode(series.label))
+				.on("click", function() {
+					hiddenSeries[series.id] = visible(series);
+					if (all_hidden()) {
+						hiddenSeries = {};
+					}
+					update_legend();
+					build_plot();
+				})
+				.on("dblclick", function() {
+					graph.series.forEach(function(other) { hiddenSeries[other.id] = (other !== series); });
+					update_legend();
+					build_plot();
+				})[0];
+		}));
+		update_legend();
+	}
+
+	function axis_title(side) {
+		return [$("#category-" + side + " option:selected").text(), $("#graph-" + side + " option:selected").text()].filter(Boolean).join(" \u2013 ");
+	}
+
+	//The settings as they are now; an automatic refresh asks for the same graph again.
+	function current_request() {
+		var options = getOptions();
+
+		return options && {
+			options: options,
+			left: String($("#graph-left").val()),
+			right: String($("#graph-right").val()),
+			type: $("#graph-type").val(),
+			titles: ["Left Axis: " + axis_title("left"), "Right Axis: " + axis_title("right")],
+			period: $("#time-period option:selected").text()
+		};
+	}
+
+	var pending = null;
+
+	function draw_graph(refresh) {
+		var request = (refresh && graph) ? graph.request : current_request();
+
+		if (pending) {
+			pending.abort();
+		}
+
+		if (!request) {
+			$("#monitoring-chart").hide();
+			return;
+		}
+
+		if (!refresh) {
+			$("#monitoring-chart").hide();
+			$("#chart-error").hide();
+			$("#loading-msg").show();
+		}
+
+		//a failed refresh leaves the last graph on screen
+		var failed = function(message) {
+			if (!refresh) {
+				graph = null;
+				$("#summary tbody").empty();
+			}
+			show_error(message);
+		};
+
+		pending = fetch_graph(request.options, function(json) {
+			var data = align_series(json);
+			if (!data.times.length) {
+				return failed("There is no data for this time period.");
+			}
+
+			//another graph starts with every series visible
+			if (!graph || graph.request.left !== request.left || graph.request.right !== request.right) {
+				hiddenSeries = {};
+			}
+			graph = {request: request, type: request.type, step: Number(json[0].step) || 300, times: data.times, series: data.series};
+			if (all_hidden()) {
+				hiddenSeries = {};
+			}
+
+			$("#loading-msg, #chart-error").hide();
+			$("#monitoring-chart").show();
+			$(plotArea).attr("aria-label", request.titles.join(", ") + ", " + request.period);
+			$("#graph-titles").empty().append(request.titles.map(function(title) { return $("<span>").text(title)[0]; }));
+			$("#graph-meta").empty().append([
+				<?=json_encode(config_get_path('system/hostname') . '.' . config_get_path('system/domain'), JSON_HEX_TAG | JSON_HEX_AMP)?>,
+				"Time Period: " + request.period,
+				"Resolution: " + (stepLookup[graph.step] || graph.step + " Seconds"),
+				"Last Updated: " + format_time(Number(json[0].last_updated) / 1000)
+			].map(function(item) { return $("<span>").text(item)[0]; }));
+			build_legend();
+			build_plot();
+			show_summary();
+		}, failed);
+	}
+
+	function show_summary() {
+		$("#summary tbody").empty().append(graph.series.map(function(series) {
+			var samples = series.values.filter(function(value) { return typeof value === "number"; });
+			var last = samples[samples.length - 1];
+			var row = $("<tr>").append($("<th>").append(swatch(series), document.createTextNode(" " + series.label)));
+
+			[series.min, series.avg, series.max, last, series.ninetyfifth ? percentile(samples, .95) : null].forEach(function(value, column) {
+				var cell = $("<td>").appendTo(row);
+				if (column === 4 && !series.ninetyfifth) {
+					return;
+				}
+				cell.text(format_value(series, value));
+				if (series.unit) {
+					cell.append($("<abbr>").attr("title", series.unitName).text(series.unit));
+				}
+			});
+
+			return row[0];
+		}));
+	}
+
+	function percentile(samples, share) {
+		var sorted = samples.slice().sort(function(a, b) { return a - b; });
+		var at = (sorted.length - 1) * share;
+		var below = Math.floor(at);
+
+		if (!sorted.length) {
+			return null;
+		}
+		return sorted[below] + (at - below) * ((below + 1 < sorted.length) ? sorted[below + 1] - sorted[below] : 0);
+	}
+
+	//The first column is the time in milliseconds since 1970 (UTC), the values are the real ones, also of inverted series.
+	$( "#export-graph" ).click(function() {
+		var request = current_request();
+
+		if (!request) {
+			return;
+		}
+
+		fetch_graph(request.options, function(json) {
+			var data = align_series(json);
+			var quote = function(name) { return /[",\n]/.test(name) ? '"' + name.replace(/"/g, '""') + '"' : name; };
+			var lines = [[""].concat(data.series.map(function(series) { return quote(series.label); })).join(",")];
+
+			data.times.forEach(function(time, i) {
+				lines.push([Math.round(time * 1000)].concat(data.series.map(function(series) {
+					return (typeof series.values[i] === "number") ? series.values[i] : "";
+				})).join(","));
+			});
+
+			var url = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], {type: "text/csv;charset=utf-8"}));
+			var link = $("<a>").attr({href: url, download: "monitoring-" + [request.left, request.right].filter(function(name) { return name !== "null"; }).join("-") + ".csv"}).appendTo("body");
+			link[0].click();
+			link.remove();
+			setTimeout(function() { URL.revokeObjectURL(url); }, 10000);
+		}, show_error);
+	});
+
+	//The plot follows the size of its box and the colour theme.
+	new ResizeObserver(FS.debounce(function() {
+		if (graph && plot && plotArea.clientWidth && (plotArea.clientWidth !== plot.width || plotArea.clientHeight !== plot.height)) {
+			build_plot();
+		}
+	}, 60)).observe(plotArea);
+	new MutationObserver(function() {
+		if (graph && plot && plotArea.clientWidth) {
+			build_plot();
+		}
+	}).observe(document.documentElement, {attributes: true, attributeFilter: ["data-bs-theme"]});
+
+	/***
+	**
+	** Automatic refresh: waits while the tab is hidden and catches up when it is shown again
+	**
+	***/
+
+	var refreshInterval = 0;
+	var refreshTimer = null;
+	var refreshDue = false;
+
+	function start_refresh() {
+		clearTimeout(refreshTimer);
+		refreshDue = false;
+		if (refreshInterval > 0) {
+			refreshTimer = setTimeout(function() {
+				if (document.hidden) {
+					refreshDue = true;
+					return;
+				}
+				draw_graph(true);
+				start_refresh();
+			}, refreshInterval);
+		}
+	}
+
+	function stop_refresh() {
+		refreshInterval = 0;
+		start_refresh();
+	}
+
+	document.addEventListener("visibilitychange", function() {
+		if (!document.hidden && refreshDue) {
+			draw_graph(true);
+			start_refresh();
+		}
+	});
+
+	if (<?=$pconfig['enable'] ? 'true' : 'false'?>) {
+		draw_graph();
+		refreshInterval = parseInt($("#refresh-interval").val(), 10) || 0;
+		start_refresh();
+	} else {
+		show_error("RRD graphs are not enabled. Enable in the Settings above.");
 	}
 
 });
