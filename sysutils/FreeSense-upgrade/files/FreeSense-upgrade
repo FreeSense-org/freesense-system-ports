@@ -949,6 +949,27 @@ be_unmount()
 	/sbin/bectl unmount "$@" 1>/dev/null 2>&1
 }
 
+#
+# New installations create /cf, /var/db/pkg and /var/cache/pkg of the boot
+# environment with canmount=on. Once that environment is an old one, ZFS keeps
+# mounting them below the current ones: it cannot be destroyed ("dataset is
+# busy"), and mounting it by hand would uncover its old configuration. The
+# datasets of a boot environment are noauto; the active one is mounted by name.
+# The property only takes effect with the next restart.
+#
+be_fix_canmount()
+{
+	local _root="${1}"
+
+	[ -n "${_root}" ] || return 0
+	/sbin/zfs list -rH -o name,canmount -t filesystem "${_root}" 2>/dev/null | \
+	while read -r _name _canmount; do
+		[ "${_name}" = "${_root}" ] && continue
+		[ "${_canmount}" = "on" ] || continue
+		/sbin/zfs set canmount=noauto "${_name}" 1>/dev/null 2>&1 || true
+	done
+}
+
 be_destroy()
 {
 	/sbin/bectl destroy "$@" 1>/dev/null 2>&1
@@ -1018,6 +1039,8 @@ be_pkg_upgrade()
 		_echo ">>> Not enough ZFS pool space for a safe boot environment upgrade."
 		_exit 3
 	fi
+
+	be_fix_canmount "$( be_get_beds )"
 
 	# Rename current boot environment
 	_echo -n ">>> Renaming current boot environment from ${UPGRADE_BE} to ${UPGRADE_BE}${BE_PREV_SUFFIX}..."

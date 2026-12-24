@@ -1,3 +1,5 @@
+import tempfile
+import subprocess
 import pathlib
 import unittest
 
@@ -60,7 +62,7 @@ class RepositoryOSVersionTests(unittest.TestCase):
             ROOT / "sysutils" / "FreeSense-repoc" / "Makefile"
         ).read_text(encoding="utf-8")
 
-        self.assertRegex(upgrade_makefile, r"(?m)^PORTREVISION=\s*12$")
+        self.assertRegex(upgrade_makefile, r"(?m)^PORTREVISION=\s*13$")
         self.assertRegex(repoc_makefile, r"(?m)^PORTREVISION=\s*9$")
 
     def test_exit_starts_services_queued_by_pkg_scripts(self) -> None:
@@ -115,6 +117,22 @@ class RepositorySetupEnvironmentTests(unittest.TestCase):
         self.assertNotIn("\texit 1", failure)
         busy = UPGRADE.index("if pgrep -qF ${pid_file}")
         self.assertIn("exit 75", UPGRADE[busy:UPGRADE.index("\nfi\n", busy)])
+
+    def test_old_boot_environments_are_not_mounted_at_boot(self) -> None:
+        # The datasets of the environment being renamed must be noauto before its clone is made.
+        fix = UPGRADE.index('be_fix_canmount "$( be_get_beds )"')
+        self.assertLess(fix, UPGRADE.index('if ! be_rename "${UPGRADE_BE}" "${UPGRADE_BE}${BE_PREV_SUFFIX}"'))
+        body = UPGRADE[UPGRADE.index("be_fix_canmount()"):UPGRADE.index("be_destroy()")]
+        self.assertIn('[ "${_name}" = "${_root}" ] && continue', body)
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory, "log")
+            zfs = Path(directory, "zfs")
+            zfs.write_text(
+                '#!/bin/sh\n[ "$1" = list ] && { printf "P/ROOT\\ton\\nP/ROOT/a\\tnoauto\\nP/ROOT/a/cf\\ton\\nP/ROOT/b/cf\\toff\\n"; exit 0; }\n'
+                f'echo "$@" >> "{log}"\n', encoding="utf-8")
+            zfs.chmod(0o755)
+            subprocess.run(["sh", "-c", body.replace("/sbin/zfs", str(zfs)) + "\nbe_fix_canmount P/ROOT; be_fix_canmount ''"], check=True)
+            self.assertEqual(log.read_text(encoding="utf-8"), "set canmount=noauto P/ROOT/a/cf\n")
 
 
 if __name__ == "__main__":
