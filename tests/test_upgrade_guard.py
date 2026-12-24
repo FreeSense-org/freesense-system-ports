@@ -125,8 +125,8 @@ class RepositorySetupEnvironmentTests(unittest.TestCase):
         body = UPGRADE[UPGRADE.index("be_fix_canmount()"):UPGRADE.index("be_destroy()")]
         self.assertIn('[ "${_name}" = "${_root}" ] && continue', body)
         with tempfile.TemporaryDirectory() as directory:
-            log = Path(directory, "log")
-            zfs = Path(directory, "zfs")
+            log = pathlib.Path(directory, "log")
+            zfs = pathlib.Path(directory, "zfs")
             zfs.write_text(
                 '#!/bin/sh\n[ "$1" = list ] && { printf "P/ROOT\\ton\\nP/ROOT/a\\tnoauto\\nP/ROOT/a/cf\\ton\\nP/ROOT/b/cf\\toff\\n"; exit 0; }\n'
                 f'echo "$@" >> "{log}"\n', encoding="utf-8")
