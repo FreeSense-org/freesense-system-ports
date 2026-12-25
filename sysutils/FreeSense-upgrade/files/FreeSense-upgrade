@@ -153,10 +153,48 @@ start_queued_services() {
 	rm -f "${_queue}.run"
 }
 
+# A package's scripts can also restart services that are not its own (DNS, DHCP),
+# and pkg kills those as well. Note what runs before a package changes, and start
+# what is still wanted but gone afterwards.
+running_services="/var/run/pkg_running_services"
+
+remember_running_services() {
+	rm -f "${running_services}"
+	/usr/local/bin/php -r '
+		require_once("config.inc");
+		require_once("functions.inc");
+		require_once("service-utils.inc");
+		$key = function ($s) { return implode("|", array($s["name"], $s["zone"] ?? "", $s["mode"] ?? "", $s["vpnid"] ?? "", $s["id"] ?? "")); };
+		foreach (get_services() as $s) {
+			if (get_service_status($s)) {
+				echo $key($s), "\n";
+			}
+		}
+	' > "${running_services}" 2>/dev/null
+}
+
+restore_running_services() {
+	[ -s "${running_services}" ] || return 0
+	/usr/local/bin/php -r '
+		require_once("config.inc");
+		require_once("functions.inc");
+		require_once("service-utils.inc");
+		$key = function ($s) { return implode("|", array($s["name"], $s["zone"] ?? "", $s["mode"] ?? "", $s["vpnid"] ?? "", $s["id"] ?? "")); };
+		$before = array_map("trim", (array)@file("/var/run/pkg_running_services"));
+		foreach (get_services() as $s) {
+			if (in_array($key($s), $before, true) && is_service_enabled($s["name"]) && !get_service_status($s)) {
+				service_control_start($s["name"], $s);
+			}
+		}
+	' >/dev/null 2>&1
+	rm -f "${running_services}"
+}
+
 _exit() {
 	trap "-" 1 2 15 EXIT
 
 	start_queued_services
+	restore_running_services
 
 	if [ -n "${delete_pid}" -a -f "${pid_file}" ]; then
 		rm -f ${pid_file}
@@ -2483,6 +2521,7 @@ case "${action}" in
 		pkg_update force
 		;;
 	install)
+		[ -z "${dry_run}" ] && remember_running_services
 		if [ ${action_pkg} = "ALL_PACKAGES" ] && [ -n ${force} ]; then
 			pkg_reinstall_all
 		else
@@ -2490,6 +2529,7 @@ case "${action}" in
 		fi
 		;;
 	delete)
+		[ -z "${dry_run}" ] && remember_running_services
 		if [ ${action_pkg} = "ALL_PACKAGES" ] && [ -n ${force} ]; then
 			pkg_delete_all
 		else

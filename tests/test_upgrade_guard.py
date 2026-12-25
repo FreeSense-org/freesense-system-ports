@@ -62,7 +62,7 @@ class RepositoryOSVersionTests(unittest.TestCase):
             ROOT / "sysutils" / "FreeSense-repoc" / "Makefile"
         ).read_text(encoding="utf-8")
 
-        self.assertRegex(upgrade_makefile, r"(?m)^PORTREVISION=\s*13$")
+        self.assertRegex(upgrade_makefile, r"(?m)^PORTREVISION=\s*14$")
         self.assertRegex(repoc_makefile, r"(?m)^PORTREVISION=\s*9$")
 
     def test_exit_starts_services_queued_by_pkg_scripts(self) -> None:
@@ -117,6 +117,17 @@ class RepositorySetupEnvironmentTests(unittest.TestCase):
         self.assertNotIn("\texit 1", failure)
         busy = UPGRADE.index("if pgrep -qF ${pid_file}")
         self.assertIn("exit 75", UPGRADE[busy:UPGRADE.index("\nfi\n", busy)])
+
+    def test_services_a_package_change_stopped_are_started_again(self) -> None:
+        # pkg kills DNS and DHCP when a package script restarted them; the updater brings them back.
+        exit_body = UPGRADE[UPGRADE.index("_exit() {"):]
+        self.assertLess(exit_body.index("start_queued_services"), exit_body.index("restore_running_services"))
+        actions = UPGRADE[UPGRADE.index('case "${action}" in'):]
+        for action, call in (("install", "pkg_install"), ("delete", "pkg_delete")):
+            body = actions[actions.index(f"\t{action})\n"):]
+            self.assertLess(body.index('[ -z "${dry_run}" ] && remember_running_services'), body.index(call))
+        restore = UPGRADE[UPGRADE.index("restore_running_services() {"):UPGRADE.index("_exit() {")]
+        self.assertIn("is_service_enabled", restore)
 
     def test_old_boot_environments_are_not_mounted_at_boot(self) -> None:
         # The datasets of the environment being renamed must be noauto before its clone is made.
